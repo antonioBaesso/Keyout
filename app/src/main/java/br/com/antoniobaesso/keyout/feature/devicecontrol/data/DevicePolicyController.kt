@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.UserManager
 import android.provider.Settings
 import android.telecom.TelecomManager
 import br.com.antoniobaesso.keyout.AdminReceiver
@@ -70,7 +71,8 @@ class DevicePolicyController @Inject constructor(
     }
 
     override suspend fun hasMonitoringPolicies(): Boolean = withContext(Dispatchers.IO) {
-        context.packageName in policyManager.getUserControlDisabledPackages(admin)
+        context.packageName in policyManager.getUserControlDisabledPackages(admin) &&
+            policyManager.getUserRestrictions(admin).getBoolean(UserManager.DISALLOW_CONFIG_DATE_TIME)
     }
 
     override suspend fun setMonitoringPolicies(enabled: Boolean) = withContext(Dispatchers.IO) {
@@ -78,6 +80,12 @@ class DevicePolicyController @Inject constructor(
             admin,
             if (enabled) listOf(context.packageName) else emptyList(),
         )
+        // Mudar a data para o dia seguinte zeraria os limites.
+        if (enabled) {
+            policyManager.addUserRestriction(admin, UserManager.DISALLOW_CONFIG_DATE_TIME)
+        } else {
+            policyManager.clearUserRestriction(admin, UserManager.DISALLOW_CONFIG_DATE_TIME)
+        }
         policyManager.setShortSupportMessage(
             admin,
             if (enabled) context.getString(R.string.blocked_support_message) else null,

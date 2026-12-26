@@ -35,7 +35,7 @@ interface DeviceController {
     suspend fun hasMonitoringPolicies(): Boolean
 
     /**
-     * Impede que o Keyout seja parado à força, mantém visível a notificação do monitoramento e explica o
+     * Impede que o Keyout seja parado à força e que a data e a hora sejam alteradas, mantém visível a notificação do monitoramento e explica o
      * bloqueio no aviso do sistema. Com false, desfaz tudo.
      */
     suspend fun setMonitoringPolicies(enabled: Boolean)
