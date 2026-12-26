@@ -31,7 +31,10 @@ class MainActivity : ComponentActivity() {
                     DeviceControlRoute(
                         header = { onChanged -> LimitsHeader(limits, onChanged) },
                         appControls = { app, manualBlock -> LimitControls(app.packageName, limits, manualBlock) },
-                        onRefresh = limits::refresh,
+                        onRefresh = {
+                            limits.refresh()
+                            MonitorService.start(this)
+                        },
                     )
                 }
             }
@@ -41,6 +44,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         guardian.onAppShown()
+        MonitorService.start(this)
     }
 
     override fun onStop() {

@@ -56,4 +56,15 @@
     <string name="limit_blocked">Bloqueado hoje: %1$d de %2$d min</string>
     <string name="usage_access_text">Para medir o tempo dos apps, permita o acesso ao uso para o Keyout. Sem ele, os apps com limite ficam bloqueados.</string>
     <string name="usage_access_action">Permitir acesso ao uso</string>
+    <string name="time_over">O tempo acabou</string>
+    <string name="grant_text">O responsável pode liberar mais minutos, válidos só hoje.</string>
+    <string name="grant_action">Liberar mais tempo</string>
+    <string name="grant_not_possible">Não foi possível liberar. Abra o Keyout para conferir o limite deste app.</string>
+    <string name="choose_blocked">Qual app você quer liberar?</string>
+    <string name="none_blocked">Nenhum app está bloqueado por tempo.</string>
+    <string name="blocked_no_access">Os apps com limite estão bloqueados porque o Keyout perdeu o acesso ao uso. O responsável precisa permitir de novo nas configurações do Android.</string>
+    <string name="leave">Sair</string>
+    <string name="monitor_channel">Monitoramento</string>
+    <string name="monitor_title">Keyout está medindo o uso dos apps</string>
+    <string name="monitor_text">Toque para ver os apps bloqueados e pedir mais tempo.</string>
 </resources>
