@@ -5,8 +5,8 @@ Aplicativo Android em estágio inicial.
 ## Requisitos
 
 - Android Studio compatível com o Android Gradle Plugin 9.5
-- Android SDK 37
-- Android 7.0 (API 24) ou superior no dispositivo
+- Android SDK 37.1
+- Android 11 (API 30) ou superior no dispositivo
 
 ## Compilar e testar
 
@@ -14,6 +14,11 @@ Aplicativo Android em estágio inicial.
 ./gradlew assembleDebug
 ./gradlew testDebugUnitTest lintDebug
 ```
+
+## Device Owner
+
+Instalação, remoção via adb e roteiro de testes: [rag/docs/device-owner.md](rag/docs/device-owner.md).
+Use apenas em emulador.
 
 ## Contribuir
 
