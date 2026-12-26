@@ -31,7 +31,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.antoniobaesso.keyout.R
+import br.com.antoniobaesso.keyout.core.ui.AppIcon
 import br.com.antoniobaesso.keyout.core.ui.SecretField
+import br.com.antoniobaesso.keyout.core.ui.appName
 import br.com.antoniobaesso.keyout.core.ui.formatWait
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.ControlledApp
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.DeviceControlStatus
@@ -39,8 +41,17 @@ import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.DeviceControlSta
 private const val SET_OWNER_COMMAND =
     "adb shell dpm set-device-owner br.com.antoniobaesso.keyout/.AdminReceiver"
 
+/**
+ * Os limites de uso são outra funcionalidade e entram por aqui: [header] acima da lista, recebendo a função
+ * que a atualiza, e [appControls] em cada app, recebendo o botão de bloqueio manual.
+ */
 @Composable
-fun DeviceControlRoute(viewModel: DeviceControlViewModel = hiltViewModel()) {
+fun DeviceControlRoute(
+    header: @Composable (onChanged: () -> Unit) -> Unit,
+    appControls: @Composable (app: ControlledApp, manualBlock: @Composable () -> Unit) -> Unit,
+    onRefresh: () -> Unit,
+    viewModel: DeviceControlViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
@@ -48,7 +59,12 @@ fun DeviceControlRoute(viewModel: DeviceControlViewModel = hiltViewModel()) {
     }
     DeviceControlScreen(
         state = state,
-        onRefresh = viewModel::refresh,
+        onRefresh = {
+            viewModel.refresh()
+            onRefresh()
+        },
+        header = { header(viewModel::refresh) },
+        appControls = appControls,
         onSetSuspended = viewModel::setSuspended,
         onSetUninstallBlocked = viewModel::setUninstallBlocked,
         onAskRemoval = viewModel::askRemoval,
@@ -63,6 +79,8 @@ fun DeviceControlRoute(viewModel: DeviceControlViewModel = hiltViewModel()) {
 private fun DeviceControlScreen(
     state: DeviceControlUiState,
     onRefresh: () -> Unit,
+    header: @Composable () -> Unit,
+    appControls: @Composable (ControlledApp, @Composable () -> Unit) -> Unit,
     onSetSuspended: (ControlledApp, Boolean) -> Unit,
     onSetUninstallBlocked: (Boolean) -> Unit,
     onAskRemoval: () -> Unit,
@@ -85,8 +103,15 @@ private fun DeviceControlScreen(
                     NotOwner(!state.working, onRefresh)
                 }
             }
+            if (status.isDeviceOwner) item { header() }
             items(status.apps, key = { it.packageName }) { app ->
-                AppRow(app, !state.working) { onSetSuspended(app, !app.suspended) }
+                AppRow(app) {
+                    appControls(app) {
+                        OutlinedButton({ onSetSuspended(app, !app.suspended) }, enabled = !state.working) {
+                            Text(stringResource(if (app.suspended) R.string.unsuspend else R.string.suspend))
+                        }
+                    }
+                }
             }
         }
     }
@@ -129,14 +154,12 @@ private fun OwnerControls(
 }
 
 @Composable
-private fun AppRow(app: ControlledApp, enabled: Boolean, onToggle: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+private fun AppRow(app: ControlledApp, controls: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        AppIcon(app.packageName)
         Column(Modifier.weight(1f)) {
-            Text(app.label)
-            Text(app.packageName, style = MaterialTheme.typography.bodySmall)
-        }
-        OutlinedButton(onClick = onToggle, enabled = enabled) {
-            Text(stringResource(if (app.suspended) R.string.unsuspend else R.string.suspend))
+            Text(app.label, style = MaterialTheme.typography.titleMedium)
+            controls()
         }
     }
 }
@@ -167,7 +190,7 @@ private fun MessageDialog(message: DeviceControlMessage, onDismiss: () -> Unit) 
     val text = when (message) {
         is DeviceControlMessage.Refused -> stringResource(R.string.message_refused, message.app)
         is DeviceControlMessage.ExitBlocked ->
-            stringResource(R.string.message_exit_blocked, message.packages.joinToString())
+            stringResource(R.string.message_exit_blocked, message.packages.map { appName(it) }.joinToString())
         DeviceControlMessage.ExitUninstallBlocked -> stringResource(R.string.message_exit_uninstall_blocked)
         DeviceControlMessage.UninstallNotConfirmed -> stringResource(R.string.message_uninstall_not_confirmed)
         DeviceControlMessage.WrongPassword -> stringResource(R.string.message_wrong_password)

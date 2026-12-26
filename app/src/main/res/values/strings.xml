@@ -43,4 +43,17 @@
     <string name="wrong_password">Senha incorreta.</string>
     <string name="error_wrong_code">Código incorreto.</string>
     <string name="blocked_support_message">Bloqueado pelo Keyout. Se for um app sem tempo, o responsável pode liberar mais minutos com a senha.</string>
+    <string name="minutes">Minutos</string>
+    <string name="minutes_short">%1$d min</string>
+    <string name="save">Salvar</string>
+    <string name="no_limit">Sem limite de tempo</string>
+    <string name="set_limit">Definir tempo</string>
+    <string name="change_limit">Alterar tempo</string>
+    <string name="remove_limit">Remover limite</string>
+    <string name="limit_title">Tempo máximo: %1$s</string>
+    <string name="limit_text">Quantos minutos por dia este app pode ser usado? Depois disso ele é bloqueado até a meia-noite ou até você liberar mais tempo com a senha.</string>
+    <string name="limit_used">Hoje: %1$d de %2$d min</string>
+    <string name="limit_blocked">Bloqueado hoje: %1$d de %2$d min</string>
+    <string name="usage_access_text">Para medir o tempo dos apps, permita o acesso ao uso para o Keyout. Sem ele, os apps com limite ficam bloqueados.</string>
+    <string name="usage_access_action">Permitir acesso ao uso</string>
 </resources>

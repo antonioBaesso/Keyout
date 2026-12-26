@@ -10,11 +10,15 @@ import br.com.antoniobaesso.keyout.core.ui.KeyoutTheme
 import br.com.antoniobaesso.keyout.feature.devicecontrol.ui.DeviceControlRoute
 import br.com.antoniobaesso.keyout.feature.guardian.ui.GuardianGate
 import br.com.antoniobaesso.keyout.feature.guardian.ui.GuardianViewModel
+import br.com.antoniobaesso.keyout.feature.limits.ui.LimitControls
+import br.com.antoniobaesso.keyout.feature.limits.ui.LimitsHeader
+import br.com.antoniobaesso.keyout.feature.limits.ui.LimitsViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val guardian: GuardianViewModel by viewModels()
+    private val limits: LimitsViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -23,7 +27,13 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             KeyoutTheme {
-                GuardianGate(guardian) { DeviceControlRoute() }
+                GuardianGate(guardian) {
+                    DeviceControlRoute(
+                        header = { onChanged -> LimitsHeader(limits, onChanged) },
+                        appControls = { app, manualBlock -> LimitControls(app.packageName, limits, manualBlock) },
+                        onRefresh = limits::refresh,
+                    )
+                }
             }
         }
     }

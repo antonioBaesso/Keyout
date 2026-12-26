@@ -1,0 +1,62 @@
+package br.com.antoniobaesso.keyout.feature.limits.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import br.com.antoniobaesso.keyout.feature.limits.domain.LimitEnforcer
+import br.com.antoniobaesso.keyout.feature.limits.domain.LimitsStatus
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class LimitsUiState(
+    val status: LimitsStatus = LimitsStatus(),
+    /** App cujo limite está sendo editado. */
+    val editing: String? = null,
+    val working: Boolean = false,
+    val failed: Boolean = false,
+)
+
+@HiltViewModel
+class LimitsViewModel @Inject constructor(private val enforcer: LimitEnforcer) : ViewModel() {
+    private val local = MutableStateFlow(LimitsUiState())
+    val state = combine(local, enforcer.status) { state, status -> state.copy(status = status) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, LimitsUiState())
+
+    fun refresh() = run { enforcer.check() }
+
+    fun edit(packageName: String) = local.update { it.copy(editing = packageName, failed = false) }
+
+    fun closeEditor() = local.update { it.copy(editing = null) }
+
+    /** Com null, remove o limite. [onSaved] só é chamado se a mudança foi gravada. */
+    fun save(minutes: Int?, onSaved: () -> Unit) {
+        val packageName = local.value.editing ?: return
+        run {
+            enforcer.setLimit(packageName, minutes)
+            closeEditor()
+            onSaved()
+        }
+    }
+
+    private fun run(block: suspend () -> Unit) {
+        if (local.value.working) return
+        local.update { it.copy(working = true, failed = false) }
+        viewModelScope.launch {
+            val failed = try {
+                block()
+                false
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: RuntimeException) {
+                true
+            }
+            local.update { it.copy(working = false, failed = failed) }
+        }
+    }
+}
