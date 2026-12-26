@@ -18,6 +18,8 @@
     <string name="message_failed">A operação falhou. Nenhuma confirmação foi recebida do sistema.</string>
     <string name="message_removed">Controle removido. O Keyout já pode ser desinstalado.</string>
     <string name="message_uninstall_not_confirmed">O sistema não confirmou a mudança. Confira se a desinstalação está mesmo bloqueada.</string>
+    <string name="message_wrong_password">Senha incorreta. O controle não foi removido.</string>
+    <string name="message_wait">O controle não foi removido. Muitas tentativas erradas: tente de novo em %1$s.</string>
     <string name="password">Senha do responsável</string>
     <string name="password_repeat">Repita a senha</string>
     <string name="new_password">Nova senha</string>

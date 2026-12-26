@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -20,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -29,6 +31,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.antoniobaesso.keyout.R
+import br.com.antoniobaesso.keyout.core.ui.SecretField
+import br.com.antoniobaesso.keyout.core.ui.formatWait
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.ControlledApp
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.DeviceControlStatus
 
@@ -138,12 +142,22 @@ private fun AppRow(app: ControlledApp, enabled: Boolean, onToggle: () -> Unit) {
 }
 
 @Composable
-private fun RemovalDialog(enabled: Boolean, onConfirm: () -> Unit, onCancel: () -> Unit) {
+private fun RemovalDialog(enabled: Boolean, onConfirm: (String) -> Unit, onCancel: () -> Unit) {
+    val password = remember { TextFieldState() }
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text(stringResource(R.string.remove_control_title)) },
-        text = { Text(stringResource(R.string.remove_control_text)) },
-        confirmButton = { TextButton(onConfirm, enabled = enabled) { Text(stringResource(R.string.remove_control)) } },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.remove_control_text))
+                SecretField(password, stringResource(R.string.password))
+            }
+        },
+        confirmButton = {
+            TextButton({ onConfirm(password.text.toString()) }, enabled = enabled && password.text.isNotEmpty()) {
+                Text(stringResource(R.string.remove_control))
+            }
+        },
         dismissButton = { TextButton(onCancel) { Text(stringResource(R.string.cancel)) } },
     )
 }
@@ -156,6 +170,8 @@ private fun MessageDialog(message: DeviceControlMessage, onDismiss: () -> Unit) 
             stringResource(R.string.message_exit_blocked, message.packages.joinToString())
         DeviceControlMessage.ExitUninstallBlocked -> stringResource(R.string.message_exit_uninstall_blocked)
         DeviceControlMessage.UninstallNotConfirmed -> stringResource(R.string.message_uninstall_not_confirmed)
+        DeviceControlMessage.WrongPassword -> stringResource(R.string.message_wrong_password)
+        is DeviceControlMessage.Wait -> stringResource(R.string.message_wait, formatWait(message.remainingMs))
         DeviceControlMessage.Failed -> stringResource(R.string.message_failed)
         DeviceControlMessage.Removed -> stringResource(R.string.message_removed)
     }

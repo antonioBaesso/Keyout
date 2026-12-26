@@ -1,19 +1,32 @@
 package br.com.antoniobaesso.keyout.feature.devicecontrol.domain
 
+import br.com.antoniobaesso.keyout.feature.guardian.domain.AuthResult
+import br.com.antoniobaesso.keyout.feature.guardian.domain.GuardianAuth
 import javax.inject.Inject
 
 sealed interface RemovalResult {
     data object Removed : RemovalResult
+    data object WrongPassword : RemovalResult
+    data class Wait(val remainingMs: Long) : RemovalResult
     data class AppsStillSuspended(val packages: Set<String>) : RemovalResult
     data object UninstallStillBlocked : RemovalResult
 }
 
 /**
- * Saída de emergência. Desfaz e confere cada política antes de remover o Device Owner, porque
+ * Saída de emergência, protegida pela senha do responsável. Desfaz e confere cada política antes de remover o Device Owner, porque
  * depois disso o Keyout não tem mais permissão para desfazer o que tiver sobrado.
  */
-class RemoveDeviceControl @Inject constructor(private val controller: DeviceController) {
-    suspend operator fun invoke(): RemovalResult {
+class RemoveDeviceControl @Inject constructor(
+    private val controller: DeviceController,
+    private val auth: GuardianAuth,
+) {
+    suspend operator fun invoke(password: String): RemovalResult {
+        when (val result = auth.verify(password)) {
+            AuthResult.Ok -> Unit
+            AuthResult.Wrong -> return RemovalResult.WrongPassword
+            is AuthResult.Wait -> return RemovalResult.Wait(result.remainingMs)
+        }
+
         val suspended = controller.suspendedPackages()
         // Vale a resposta do sistema: um app suspenso também por terceiros continua suspenso, e isso
         // não pode prender o responsável no modo Device Owner.
