@@ -1,4 +1,4 @@
-package com.example.keyout
+package br.com.antoniobaesso.keyout
 
 import org.junit.Test
 

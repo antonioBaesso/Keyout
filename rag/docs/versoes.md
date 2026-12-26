@@ -11,5 +11,9 @@
 - Compose BOM 2026.12.00 (Compose 1.13.1, exige compileSdk 37.1)
 - AGP 9 já traz suporte a Kotlin: não aplicar org.jetbrains.kotlin.android
 
+## Bibliotecas (em uso, confirmadas nos repositórios Maven em 2026-12-26)
+- Hilt 2.61, KSP 2.3.16, androidx.hilt hilt-lifecycle-viewmodel-compose 1.4.0
+- Coroutines 1.11.0, Lifecycle 2.11.1, Activity Compose 1.13.1, core-ktx 1.20.0
+
 ## Não verificadas
-Hilt, Retrofit, Coroutines, Room e Ktor: consultar a versão estável atual antes de adicionar.
+Room: consultar a versão estável atual antes de adicionar.

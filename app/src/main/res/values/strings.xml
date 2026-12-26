@@ -1,3 +1,20 @@
 <resources>
     <string name="app_name">Key out</string>
+    <string name="owner_active">O Keyout é o proprietário do dispositivo (Device Owner)</string>
+    <string name="owner_inactive">O Keyout não é o proprietário do dispositivo. Em um emulador sem contas, execute:</string>
+    <string name="status_unavailable">Não foi possível ler o estado do aparelho.</string>
+    <string name="check_again">Verificar novamente</string>
+    <string name="block_uninstall">Bloquear desinstalação do Keyout</string>
+    <string name="remove_control">Remover controle</string>
+    <string name="remove_control_title">Remover o controle deste aparelho?</string>
+    <string name="remove_control_text">Os apps suspensos serão reativados, a desinstalação será liberada e o Keyout deixará de ser o Device Owner.</string>
+    <string name="cancel">Cancelar</string>
+    <string name="ok">OK</string>
+    <string name="suspend">Suspender</string>
+    <string name="unsuspend">Reativar</string>
+    <string name="message_refused">O Android não permitiu alterar: %1$s</string>
+    <string name="message_exit_blocked">O controle não foi removido. Estes apps continuam suspensos: %1$s</string>
+    <string name="message_exit_uninstall_blocked">O controle não foi removido. A desinstalação continua bloqueada.</string>
+    <string name="message_failed">A operação falhou. Nenhuma confirmação foi recebida do sistema.</string>
+    <string name="message_removed">Controle removido. O Keyout já pode ser desinstalado.</string>
 </resources>
