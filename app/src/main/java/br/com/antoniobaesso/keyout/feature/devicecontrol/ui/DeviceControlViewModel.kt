@@ -19,6 +19,7 @@ sealed interface DeviceControlMessage {
     data class Refused(val app: String) : DeviceControlMessage
     data class ExitBlocked(val packages: Set<String>) : DeviceControlMessage
     data object ExitUninstallBlocked : DeviceControlMessage
+    data object UninstallNotConfirmed : DeviceControlMessage
     data object Failed : DeviceControlMessage
     data object Removed : DeviceControlMessage
 }
@@ -47,7 +48,7 @@ class DeviceControlViewModel @Inject constructor(
 
     fun setUninstallBlocked(blocked: Boolean) = run {
         controller.setUninstallBlocked(blocked)
-        null
+        if (controller.isUninstallBlocked() == blocked) null else DeviceControlMessage.UninstallNotConfirmed
     }
 
     fun askRemoval() = _state.update { it.copy(confirmingRemoval = true) }

@@ -155,6 +155,7 @@ private fun MessageDialog(message: DeviceControlMessage, onDismiss: () -> Unit) 
         is DeviceControlMessage.ExitBlocked ->
             stringResource(R.string.message_exit_blocked, message.packages.joinToString())
         DeviceControlMessage.ExitUninstallBlocked -> stringResource(R.string.message_exit_uninstall_blocked)
+        DeviceControlMessage.UninstallNotConfirmed -> stringResource(R.string.message_uninstall_not_confirmed)
         DeviceControlMessage.Failed -> stringResource(R.string.message_failed)
         DeviceControlMessage.Removed -> stringResource(R.string.message_removed)
     }

@@ -131,4 +131,23 @@ class DeviceControlViewModelTest {
         advanceUntilIdle()
         assertFalse(controller.owner)
     }
+
+    @Test
+    fun `bloqueia a desinstalacao e confirma com o sistema`() = runTest {
+        viewModel.setUninstallBlocked(true)
+        advanceUntilIdle()
+
+        assertNull(state.message)
+        assertTrue(state.status!!.uninstallBlocked)
+    }
+
+    @Test
+    fun `avisa quando o sistema nao confirma o bloqueio da desinstalacao`() = runTest {
+        controller.ignoresBlock = true
+        viewModel.setUninstallBlocked(true)
+        advanceUntilIdle()
+
+        assertEquals(DeviceControlMessage.UninstallNotConfirmed, state.message)
+        assertFalse(state.status!!.uninstallBlocked)
+    }
 }
