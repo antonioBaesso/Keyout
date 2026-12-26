@@ -1,0 +1,19 @@
+openapi: 3.1.0
+info: { title: Itens, version: "1" }
+paths:
+  /v1/items:
+    get:
+      summary: Lista itens
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, name]
+                  properties:
+                    id: { type: string }
+                    name: { type: string }

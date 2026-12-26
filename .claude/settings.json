@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": ["mcp__rag__search_docs", "Bash(./harness/verify.sh)"],
+    "deny": ["Read(./.env)", "Read(./**/*.jks)", "Read(./**/*.keystore)", "Read(./**/local.properties)"]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [{ "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/harness/check_arch.py\"" }]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [{ "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/harness/stop_gate.py\"", "timeout": 900 }]
+      }
+    ]
+  }
+}

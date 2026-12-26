@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "rag": { "command": ".venv/bin/python", "args": ["rag/rag.py", "--mcp"] }
+  }
+}
