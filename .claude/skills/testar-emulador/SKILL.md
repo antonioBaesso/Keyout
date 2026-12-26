@@ -65,6 +65,18 @@ $ADB -s $S shell settings put global auto_time 1
 ```
 - "Esqueci a senha" aceita o código uma vez, mostra um novo e recusa o antigo.
 
+## 7. Limite de tempo
+Com o Device Owner ativo (passos 1 e 2):
+```bash
+$ADB -s $S shell appops set $PKG GET_USAGE_STATS allow   # ou pelo botão "Permitir acesso ao uso"
+```
+Defina 1 minuto para o Chrome e abra-o:
+- depois de 1 minuto, a tela de senha aparece e `dumpsys package $APP | grep "User 0:"` mostra `suspended=true`;
+- toque em "Sair" e depois no Chrome: a tela de senha volta em cerca de 1 segundo;
+- a senha errada não libera; a certa abre o Chrome pelos minutos escolhidos;
+- depois de `reboot`, o Chrome continua bloqueado;
+- "Remover controle" deixa `suspended=false`.
+
 ## Se algo travar
 Plano B, só no build de debug. Ele não reativa os apps suspensos: para isso, instale e ative o
 Keyout de novo e use "Remover controle".

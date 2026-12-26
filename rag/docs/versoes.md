@@ -14,6 +14,4 @@
 ## Bibliotecas (em uso, confirmadas nos repositórios Maven em 2026-12-26)
 - Hilt 2.61, KSP 2.3.16, androidx.hilt hilt-lifecycle-viewmodel-compose 1.4.0
 - Coroutines 1.11.0, Lifecycle 2.11.1, Activity Compose 1.13.1, core-ktx 1.20.0
-
-## Não verificadas
-Room: consultar a versão estável atual antes de adicionar.
+- Room 2.8.5 (estável em 2026-12-26; o Room 3 fica em outro grupo, `androidx.room3`)

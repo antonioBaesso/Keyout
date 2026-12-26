@@ -1,0 +1,40 @@
+# Limites de uso: medição, bloqueio e tempo extra
+
+## Critérios de aceite
+1. A lista mostra o ícone e o nome de cada app, sem o nome do pacote.
+2. O responsável define o tempo máximo por dia de um app, de 1 a 1440 minutos, e pode alterar ou remover.
+3. Ao atingir o limite, o app é suspenso e a tela de senha aparece por cima dele.
+4. Tocar no app bloqueado abre a tela de senha. A senha certa soma os minutos escolhidos, libera e abre o app.
+5. Senha errada não libera e segue a mesma espera progressiva do desbloqueio.
+6. O bloqueio continua depois de reiniciar. O uso e o tempo extra zeram à meia-noite, no horário local.
+7. "Remover controle" reativa os apps e desfaz as políticas do monitoramento.
+
+## Como funciona
+- `MonitorService` (serviço em primeiro plano, tipo `systemExempted`, permitido ao Device Owner) chama
+  `LimitEnforcer.check()` só com a tela ligada. O intervalo depende do tempo que falta.
+- O uso é calculado dos eventos do `UsageStatsManager` desde a meia-noite, então não depende de o serviço
+  ter ficado vivo. O total por dia e por app é gravado no Room, junto com o instante até onde foi somado.
+- Se a hora do aparelho muda, a contagem segue do total já somado. Reler os eventos do dia devolveria
+  tempo, porque o Android os desloca junto com a hora.
+- Sem alarme exato nem WorkManager, ao contrário do previsto na especificação: o limite só acaba com a tela
+  ligada, quando o serviço já está conferindo. O serviço volta ao ligar o aparelho, ao atualizar e ao abrir o
+  Keyout, e o Android o recria se o processo cair. Os apps já bloqueados continuam bloqueados sem ele.
+- Configurações não pode ser limitada: é ela que mostra o aviso de app bloqueado e devolve o acesso ao uso.
+- O bloqueio é `setPackagesSuspended`. A tela de senha (`BlockActivity`) é só a forma de pedir mais tempo.
+- O Android mostra um aviso próprio ao tocar em app suspenso e não informa qual app foi. O serviço percebe
+  o aviso pelo nome da classe (`ActionDisabledByAdminDialog`, visto na API 37; não é API pública) e abre a
+  `BlockActivity`. Com mais de um app bloqueado, ela pergunta qual. Se o aviso não for reconhecido em outro
+  fabricante, o caminho é a notificação do Keyout.
+- `PolicyLock` impede que o serviço suspenda um app de novo durante a saída de emergência.
+
+## Acesso ao uso
+É uma permissão especial, que o responsável ativa nas configurações; o Device Owner não consegue concedê-la.
+Se for desligada, os apps com limite ficam bloqueados até ela voltar. No emulador:
+```bash
+adb shell appops set br.com.antoniobaesso.keyout GET_USAGE_STATS allow
+```
+
+## Data e hora
+Mudar a data para o dia seguinte zeraria os limites. Por isso, enquanto houver algum limite, o Keyout ativa
+`DISALLOW_CONFIG_DATE_TIME`: ninguém altera data, hora nem fuso nas configurações, nem o responsável. Para
+corrigir a hora, remova os limites ou o controle. A hora automática não é ligada pelo Keyout.
