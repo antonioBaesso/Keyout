@@ -64,7 +64,7 @@ def serve():
 
     @server.tool()
     def search_docs(query: str, k: int = 5) -> str:
-        """Busca na base do projeto: arquitetura, Android, Compose, versões e contratos da API."""
+        """Busca na base do projeto: arquitetura, Android, Compose, versões e especificação do produto."""
         return search(query, k)
 
     server.run()

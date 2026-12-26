@@ -12,11 +12,12 @@ documentação oficial. Não invente versões nem assinaturas.
 - Kotlin, Jetpack Compose, MVVM, Hilt, Coroutines/Flow, Room
 - compileSdk 37.1, targetSdk 37 (Android 17)
 - Device Owner (`DevicePolicyManager`) para bloquear apps e impedir a desinstalação
+- applicationId `br.com.antoniobaesso.keyout`, minSdk 30
 - Sem backend e sem rede nesta versão
 
 ## Estrutura
 O projeto Gradle fica na raiz, com um único módulo, `:app`. Pacotes em
-`app/src/main/java/com/example/keyout/`:
+`app/src/main/java/br/com/antoniobaesso/keyout/`:
 
     (raiz do pacote)              Application, MainActivity, navegação, AdminReceiver
     di/                           módulos Hilt
