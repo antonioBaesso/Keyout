@@ -1,12 +1,16 @@
 package br.com.antoniobaesso.keyout.feature.devicecontrol.data
 
+import android.Manifest
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
+import android.provider.Settings
 import android.telecom.TelecomManager
 import br.com.antoniobaesso.keyout.AdminReceiver
+import br.com.antoniobaesso.keyout.R
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.ControlledApp
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.DeviceControlStatus
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.DeviceController
@@ -33,6 +37,10 @@ class DevicePolicyController @Inject constructor(
         )
     }
 
+    override suspend fun isDeviceOwner(): Boolean = withContext(Dispatchers.IO) {
+        policyManager.isDeviceOwnerApp(context.packageName)
+    }
+
     override suspend fun isUninstallBlocked(): Boolean = withContext(Dispatchers.IO) {
         policyManager.isUninstallBlocked(admin, context.packageName)
     }
@@ -42,6 +50,10 @@ class DevicePolicyController @Inject constructor(
             .map { it.packageName }
             .filter(::isSuspended)
             .toSet()
+    }
+
+    override suspend fun suspendedAmong(packages: Set<String>): Set<String> = withContext(Dispatchers.IO) {
+        packages.filter(::isSuspended).toSet()
     }
 
     override suspend fun setSuspended(packages: Set<String>, suspended: Boolean): Set<String> =
@@ -57,6 +69,33 @@ class DevicePolicyController @Inject constructor(
         policyManager.setUninstallBlocked(admin, context.packageName, blocked)
     }
 
+    override suspend fun hasMonitoringPolicies(): Boolean = withContext(Dispatchers.IO) {
+        context.packageName in policyManager.getUserControlDisabledPackages(admin)
+    }
+
+    override suspend fun setMonitoringPolicies(enabled: Boolean) = withContext(Dispatchers.IO) {
+        policyManager.setUserControlDisabledPackages(
+            admin,
+            if (enabled) listOf(context.packageName) else emptyList(),
+        )
+        policyManager.setShortSupportMessage(
+            admin,
+            if (enabled) context.getString(R.string.blocked_support_message) else null,
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            policyManager.setPermissionGrantState(
+                admin,
+                context.packageName,
+                Manifest.permission.POST_NOTIFICATIONS,
+                if (enabled) {
+                    DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED
+                } else {
+                    DevicePolicyManager.PERMISSION_GRANT_STATE_DEFAULT
+                },
+            )
+        }
+    }
+
     // Obsoleto e sem substituto: é a única forma de sair do modo Device Owner sem restaurar o aparelho.
     @Suppress("DEPRECATION")
     override suspend fun clearDeviceOwner() = withContext(Dispatchers.IO) {
@@ -69,7 +108,7 @@ class DevicePolicyController @Inject constructor(
         return packageManager.queryIntentActivities(intent, 0)
             .map { it.activityInfo.applicationInfo }
             .distinctBy { it.packageName }
-            .filterNot { it.packageName in protected }
+            .filter { it.packageName !in protected || isSuspended(it.packageName) }
             .map {
                 ControlledApp(
                     packageName = it.packageName,
@@ -86,7 +125,10 @@ class DevicePolicyController @Inject constructor(
         false // desinstalado durante a consulta
     }
 
-    /** Keyout, launcher, telefone e chamadas de emergência nunca podem ser suspensos. */
+    /**
+     * Keyout, launcher, telefone e chamadas de emergência nunca podem ser suspensos. Configurações também não:
+     * é ela que mostra o aviso de app bloqueado e onde o responsável devolve o acesso ao uso.
+     */
     private fun protectedPackages(): Set<String> {
         val telecom = context.getSystemService(TelecomManager::class.java)
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
@@ -101,6 +143,7 @@ class DevicePolicyController @Inject constructor(
         }
         return launchers.toSet() + setOfNotNull(
             context.packageName,
+            packageManager.resolveActivity(Intent(Settings.ACTION_SETTINGS), 0)?.activityInfo?.packageName,
             telecom?.defaultDialerPackage,
             telecom?.systemDialerPackage,
             "com.android.phone",

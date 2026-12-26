@@ -34,4 +34,18 @@ class DevicePolicyControllerTest {
             controller.setUninstallBlocked(initial)
         }
     }
+
+    @Test
+    fun ativaEDesfazAsPoliticasDoMonitoramento() = runBlocking {
+        val initial = controller.hasMonitoringPolicies()
+        try {
+            controller.setMonitoringPolicies(true)
+            assertTrue(controller.hasMonitoringPolicies())
+
+            controller.setMonitoringPolicies(false)
+            assertFalse(controller.hasMonitoringPolicies())
+        } finally {
+            controller.setMonitoringPolicies(initial)
+        }
+    }
 }

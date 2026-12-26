@@ -42,4 +42,5 @@
     <string name="error_mismatch">As senhas não são iguais.</string>
     <string name="wrong_password">Senha incorreta.</string>
     <string name="error_wrong_code">Código incorreto.</string>
+    <string name="blocked_support_message">Bloqueado pelo Keyout. Se for um app sem tempo, o responsável pode liberar mais minutos com a senha.</string>
 </resources>

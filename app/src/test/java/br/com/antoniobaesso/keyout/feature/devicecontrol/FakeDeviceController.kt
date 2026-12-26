@@ -24,6 +24,25 @@ class FakeDeviceController(
         return DeviceControlStatus(owner, blocked, if (owner) apps else emptyList())
     }
 
+    var monitoring = false
+
+    override suspend fun isDeviceOwner(): Boolean = owner
+
+    override suspend fun suspendedAmong(packages: Set<String>): Set<String> = packages intersect suspended
+
+    var monitoringFailure: RuntimeException? = null
+
+    /** Chamado no meio da operação, para simular outra tarefa rodando junto. */
+    var duringUnblock: suspend () -> Unit = {}
+
+    override suspend fun hasMonitoringPolicies(): Boolean = monitoring
+
+    override suspend fun setMonitoringPolicies(enabled: Boolean) {
+        (monitoringFailure ?: failure)?.let { throw it }
+        calls += if (enabled) "monitor" else "unmonitor"
+        monitoring = enabled
+    }
+
     override suspend fun isUninstallBlocked(): Boolean = blocked
 
     override suspend fun suspendedPackages(): Set<String> = suspended + suspendedByOthers
@@ -39,6 +58,7 @@ class FakeDeviceController(
     override suspend fun setUninstallBlocked(blocked: Boolean) {
         failure?.let { throw it }
         calls += if (blocked) "block" else "unblock"
+        duringUnblock()
         if (if (blocked) !ignoresBlock else !ignoresUnblock) this.blocked = blocked
     }
 

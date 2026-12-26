@@ -1,5 +1,6 @@
 package br.com.antoniobaesso.keyout.feature.devicecontrol
 
+import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.PolicyLock
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.RemoveDeviceControl
 import br.com.antoniobaesso.keyout.feature.devicecontrol.ui.DeviceControlMessage
 import br.com.antoniobaesso.keyout.feature.devicecontrol.ui.DeviceControlViewModel
@@ -27,7 +28,7 @@ import org.junit.Test
 class DeviceControlViewModelTest {
     private val controller = FakeDeviceController()
     private val auth = testAuth().also { runBlocking { it.setUp() } }
-    private val viewModel by lazy { DeviceControlViewModel(controller, RemoveDeviceControl(controller, auth)) }
+    private val viewModel by lazy { DeviceControlViewModel(controller, RemoveDeviceControl(controller, auth, PolicyLock())) }
     private val state get() = viewModel.state.value
 
     @Before

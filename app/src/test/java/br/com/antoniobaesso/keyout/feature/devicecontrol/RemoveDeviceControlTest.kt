@@ -1,5 +1,6 @@
 package br.com.antoniobaesso.keyout.feature.devicecontrol
 
+import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.PolicyLock
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.RemovalResult
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.RemoveDeviceControl
 import br.com.antoniobaesso.keyout.feature.guardian.PASSWORD
@@ -14,7 +15,7 @@ import org.junit.Test
 
 class RemoveDeviceControlTest {
     private suspend fun removal(controller: FakeDeviceController) =
-        RemoveDeviceControl(controller, testAuth().apply { setUp() })
+        RemoveDeviceControl(controller, testAuth().apply { setUp() }, PolicyLock())
 
     @Test
     fun `desfaz as politicas antes de remover o controle`() = runTest {
@@ -22,7 +23,7 @@ class RemoveDeviceControlTest {
 
         assertEquals(RemovalResult.Removed, removal(controller)(PASSWORD))
 
-        assertEquals(listOf("unsuspend", "unblock", "clear"), controller.calls)
+        assertEquals(listOf("unsuspend", "unblock", "unmonitor", "clear"), controller.calls)
         assertTrue(controller.suspended.isEmpty())
     }
 
