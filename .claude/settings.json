@@ -1,9 +1,16 @@
 {
   "permissions": {
     "allow": ["mcp__rag__search_docs", "Bash(./harness/verify.sh)"],
+    "ask": ["Bash(git push:*)"],
     "deny": ["Read(./.env)", "Read(./**/*.jks)", "Read(./**/*.keystore)", "Read(./**/local.properties)"]
   },
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Monitor",
+        "hooks": [{ "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/harness/pre_tool.py\"" }]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Edit|Write",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verifica os limites entre camadas. Sai com código 2 para o Claude corrigir."""
+"""Verifica os limites entre camadas e os itens proibidos. Sai com código 2 para o Claude corrigir."""
 import os
 import re
 import sys
@@ -17,18 +17,26 @@ RULES = [
     (lambda p: "/ui/" in p,
      r"^import\s+(retrofit2\.|okhttp3\.|[\w.]+\.data\.)",
      "ui não acessa data nem rede"),
+    (lambda p: re.search(r"/src/(test|androidTest)\w*/", p),
+     r"@[\w.:]*\bIgnore\b|^import\s+org\.junit\.Ignore\b",
+     "teste não pode ser desativado com @Ignore"),
+    (lambda p: True,
+     r"DISALLOW_FACTORY_RESET|\bno_factory_reset\b",
+     "DISALLOW_FACTORY_RESET não pode ser usado durante o desenvolvimento"),
 ]
 
 
 def main() -> int:
     errors = []
-    for file in ROOT.rglob("*.kt"):
+    for file in (f for pattern in ("*.kt", "*.java", "*.kts") for f in ROOT.rglob(pattern)):
         rel = "/" + file.relative_to(ROOT).as_posix()
         if "/build/" in rel:
             continue
         for number, line in enumerate(file.read_text(errors="ignore").splitlines(), 1):
+            if line.strip().startswith(("//", "*")):
+                continue  # comentário
             for applies, pattern, message in RULES:
-                if applies(rel) and re.match(pattern, line.strip()):
+                if applies(rel) and re.search(pattern, line.strip()):
                     errors.append(f"{rel[1:]}:{number}: {message} -> {line.strip()}")
     if errors:
         print("\n".join(errors), file=sys.stderr)
