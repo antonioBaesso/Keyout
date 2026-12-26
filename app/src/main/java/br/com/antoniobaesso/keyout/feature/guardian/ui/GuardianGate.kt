@@ -1,0 +1,152 @@
+package br.com.antoniobaesso.keyout.feature.guardian.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.keepScreenOn
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.antoniobaesso.keyout.R
+import br.com.antoniobaesso.keyout.core.ui.SecretField
+import br.com.antoniobaesso.keyout.core.ui.formatWait
+import br.com.antoniobaesso.keyout.feature.guardian.domain.GuardianAuth
+import br.com.antoniobaesso.keyout.feature.guardian.domain.Secret
+
+/** Só compõe [content] depois de a senha ser criada e informada. */
+@Composable
+fun GuardianGate(viewModel: GuardianViewModel, content: @Composable () -> Unit) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    when (val screen = state.screen) {
+        GuardianScreen.Unlocked -> content()
+        GuardianScreen.Loading -> Form { CircularProgressIndicator() }
+        GuardianScreen.Create -> CreateScreen(state, viewModel::create)
+        is GuardianScreen.ShowCode -> CodeScreen(screen.code, state.working, viewModel::confirmCode)
+        GuardianScreen.Locked -> LockedScreen(state, viewModel::unlock, viewModel::openRecovery)
+        GuardianScreen.Recover -> RecoverScreen(state, viewModel::recover, viewModel::closeRecovery)
+        is GuardianScreen.Failed -> FailedScreen(screen.damaged, viewModel::load)
+    }
+}
+
+@Composable
+private fun CreateScreen(state: GuardianUiState, onCreate: (String, String) -> Unit) {
+    val password = remember { TextFieldState() }
+    val confirmation = remember { TextFieldState() }
+    Form {
+        Title(stringResource(R.string.create_title))
+        Text(stringResource(R.string.create_text, GuardianAuth.MIN_PASSWORD_LENGTH))
+        SecretField(password, stringResource(R.string.password), !state.working)
+        SecretField(confirmation, stringResource(R.string.password_repeat), !state.working)
+        Feedback(state)
+        Button({ onCreate(password.text.toString(), confirmation.text.toString()) }, enabled = !state.working) {
+            Text(stringResource(R.string.create_action))
+        }
+    }
+}
+
+@Composable
+private fun CodeScreen(code: Secret, working: Boolean, onConfirm: () -> Unit) {
+    // Se a tela apagasse, o app sairia do primeiro plano e este código seria descartado.
+    Form(Modifier.keepScreenOn()) {
+        Title(stringResource(R.string.code_title))
+        Text(code.value, style = MaterialTheme.typography.headlineSmall, fontFamily = FontFamily.Monospace)
+        Text(stringResource(R.string.code_text))
+        Button(onConfirm, enabled = !working) { Text(stringResource(R.string.code_action)) }
+    }
+}
+
+@Composable
+private fun LockedScreen(state: GuardianUiState, onUnlock: (String) -> Unit, onForgot: () -> Unit) {
+    val password = remember { TextFieldState() }
+    val enabled = !state.working && state.waitMs == 0L
+    Form {
+        Title(stringResource(R.string.locked_title))
+        SecretField(password, stringResource(R.string.password), enabled)
+        Feedback(state)
+        Button(
+            onClick = {
+                onUnlock(password.text.toString())
+                password.clearText()
+            },
+            enabled = enabled && password.text.isNotEmpty(),
+        ) { Text(stringResource(R.string.unlock)) }
+        TextButton(onForgot, enabled = !state.working) { Text(stringResource(R.string.forgot)) }
+    }
+}
+
+@Composable
+private fun RecoverScreen(state: GuardianUiState, onRecover: (String, String, String) -> Unit, onBack: () -> Unit) {
+    val code = remember { TextFieldState() }
+    val password = remember { TextFieldState() }
+    val confirmation = remember { TextFieldState() }
+    val enabled = !state.working && state.waitMs == 0L
+    BackHandler(onBack = onBack)
+    Form {
+        Title(stringResource(R.string.recover_title))
+        SecretField(code, stringResource(R.string.recovery_code), enabled, visible = true)
+        SecretField(password, stringResource(R.string.new_password), enabled)
+        SecretField(confirmation, stringResource(R.string.password_repeat), enabled)
+        Feedback(state)
+        Button(
+            onClick = { onRecover(code.text.toString(), password.text.toString(), confirmation.text.toString()) },
+            enabled = enabled && code.text.isNotEmpty(),
+        ) { Text(stringResource(R.string.recover_action)) }
+        TextButton(onBack, enabled = !state.working) { Text(stringResource(R.string.cancel)) }
+    }
+}
+
+@Composable
+private fun FailedScreen(damaged: Boolean, onRetry: () -> Unit) {
+    Form {
+        Title(stringResource(if (damaged) R.string.guardian_damaged else R.string.guardian_failed))
+        Button(onRetry) { Text(stringResource(R.string.check_again)) }
+    }
+}
+
+@Composable
+private fun Form(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Scaffold { insets ->
+        Column(
+            modifier = modifier.fillMaxSize().padding(insets).imePadding()
+                .verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) { content() }
+    }
+}
+
+@Composable
+private fun Title(text: String) = Text(text, style = MaterialTheme.typography.titleLarge)
+
+@Composable
+private fun Feedback(state: GuardianUiState) {
+    if (state.working) CircularProgressIndicator()
+    val message = when {
+        state.waitMs > 0 -> stringResource(R.string.wait, formatWait(state.waitMs))
+        else -> when (state.error) {
+            GuardianError.TooShort -> stringResource(R.string.error_too_short, GuardianAuth.MIN_PASSWORD_LENGTH)
+            GuardianError.Mismatch -> stringResource(R.string.error_mismatch)
+            GuardianError.WrongPassword -> stringResource(R.string.wrong_password)
+            GuardianError.WrongCode -> stringResource(R.string.error_wrong_code)
+            null -> return
+        }
+    }
+    Text(message, color = MaterialTheme.colorScheme.error)
+}
