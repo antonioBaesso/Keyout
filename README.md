@@ -208,8 +208,8 @@ The process rules are in [CLAUDE.md](CLAUDE.md) (in Portuguese).
 
 ## Project status
 
-Working and tested on an emulator. Next steps: testing on physical devices from different manufacturers and an
-accessibility review with TalkBack.
+Working, and tested on an emulator and on a Samsung Galaxy S25. Next steps: testing on devices from other manufacturers
+and an accessibility review with TalkBack.
 
 ## Contributing
 
