@@ -149,7 +149,7 @@ class LimitEnforcer @Inject constructor(
             status = status,
             interrupted = (toBlock - refused).firstOrNull { it in open },
             blockedAppTapped = tracker?.takeNotice(now) == true && status.blocked.isNotEmpty(),
-            nextInMs = nextInMs(status),
+            nextInMs = nextInMs(status, untilMidnightMs = day.endMs - now),
             problem = problem,
         )
     }
@@ -232,8 +232,9 @@ class LimitEnforcer @Inject constructor(
         savedAtMs = elapsed
     }
 
-    private fun nextInMs(status: LimitsStatus): Long = when {
-        status.apps.values.all { it.freeToday } -> IDLE_MS
+    private fun nextInMs(status: LimitsStatus, untilMidnightMs: Long): Long = when {
+        // À meia-noite um limite pode voltar a valer.
+        status.apps.values.all { it.freeToday } -> untilMidnightMs.coerceIn(MIN_MS, IDLE_MS)
         status.blocked.isNotEmpty() -> BLOCKED_MS
         else -> status.apps.values.filterNot { it.freeToday }.map { it.allowedMs - it.usedMs }.filter { it > 0 }.minOrNull()
             ?.coerceIn(MIN_MS, WATCH_MS) ?: WATCH_MS

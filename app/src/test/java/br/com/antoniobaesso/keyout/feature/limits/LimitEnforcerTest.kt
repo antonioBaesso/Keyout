@@ -379,6 +379,16 @@ class LimitEnforcerTest {
     }
 
     @Test
+    fun `em dia livre a proxima conferencia nao passa da meia-noite`() = runTest {
+        clock.wall = 13 * DAY_MS + DAY_MS / 2 // domingo
+        enforcer.setLimit("chrome", weekdays)
+        assertEquals(MINUTE, enforcer.check().nextInMs)
+
+        clock.wall = 14 * DAY_MS - 5_000
+        assertEquals(5_000L, enforcer.check().nextInMs)
+    }
+
+    @Test
     fun `em dia livre a falta do acesso ao uso nao bloqueia`() = runTest {
         clock.wall = 12 * DAY_MS + DAY_MS / 2
         usage.access = false
