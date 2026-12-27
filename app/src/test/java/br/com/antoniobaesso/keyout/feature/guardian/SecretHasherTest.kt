@@ -2,8 +2,16 @@ package br.com.antoniobaesso.keyout.feature.guardian
 
 import br.com.antoniobaesso.keyout.feature.guardian.domain.SecretHash
 import br.com.antoniobaesso.keyout.feature.guardian.domain.SecretHasher
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -38,6 +46,25 @@ class SecretHasherTest {
         assertEquals(32, first.hash.size)
         assertFalse(first.salt.contentEquals(second.salt))
         assertFalse(first.hash.contentEquals(second.hash))
+    }
+
+    @Test
+    fun `gera o mesmo hash que o PBKDF2 da plataforma`() = runTest {
+        listOf(PASSWORD, "sênha-ção-€-🔑", "x".repeat(100)).forEach { secret ->
+            val hash = SecretHasher(iterations = 1000, Dispatchers.Unconfined).hash(secret)
+            val spec = PBEKeySpec(secret.toCharArray(), hash.salt, 1000, 256)
+
+            val expected = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+            assertArrayEquals(secret, expected, hash.hash)
+        }
+    }
+
+    @Test
+    fun `cancelar interrompe o calculo`() = runBlocking {
+        val endless = launch { SecretHasher(Int.MAX_VALUE, Dispatchers.Default).hash(PASSWORD) }
+        delay(50)
+
+        withTimeout(5_000) { endless.cancelAndJoin() }
     }
 
     @Test

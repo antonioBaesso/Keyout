@@ -1,9 +1,11 @@
 package br.com.antoniobaesso.keyout.feature.guardian.domain
 
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 sealed interface AuthResult {
     data object Ok : AuthResult
@@ -82,7 +84,11 @@ class GuardianAuth @Inject constructor(
     private suspend fun pending(password: String, authorizedBy: SecretHash?): PendingCredentials {
         require(password.length >= MIN_PASSWORD_LENGTH) { "Senha curta demais" }
         val code = RecoveryCode.generate()
-        val record = GuardianRecord(hasher.hash(password), hasher.hash(RecoveryCode.normalize(code.value)))
+        // Cada hash é lento de propósito: os dois juntos levam quase o tempo de um.
+        val record = coroutineScope {
+            val passwordHash = async { hasher.hash(password) }
+            GuardianRecord(recovery = hasher.hash(RecoveryCode.normalize(code.value)), password = passwordHash.await())
+        }
         return Pending(code, record, authorizedBy)
     }
 
