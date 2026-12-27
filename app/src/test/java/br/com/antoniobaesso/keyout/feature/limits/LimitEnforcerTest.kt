@@ -9,6 +9,7 @@ import br.com.antoniobaesso.keyout.feature.guardian.WRONG
 import br.com.antoniobaesso.keyout.feature.guardian.setUp
 import br.com.antoniobaesso.keyout.feature.guardian.testAuth
 import br.com.antoniobaesso.keyout.feature.limits.domain.GrantResult
+import br.com.antoniobaesso.keyout.feature.limits.domain.Limit
 import br.com.antoniobaesso.keyout.feature.limits.domain.LimitEnforcer
 import br.com.antoniobaesso.keyout.feature.limits.domain.UsageEvent.Kind
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -224,7 +225,7 @@ class LimitEnforcerTest {
 
     @Test
     fun `falha ao gravar o uso ou aplicar politicas nao impede o bloqueio`() = runTest {
-        store.limits["chrome"] = 10
+        store.limits["chrome"] = Limit(10)
         store.usageSaveFails = true
         controller.monitoringFailure = SecurityException()
         enforcer.check()
@@ -248,7 +249,7 @@ class LimitEnforcerTest {
     @Test
     fun `app desinstalado nao aparece como bloqueado`() = runTest {
         controller.refuses = setOf("chrome")
-        store.limits["chrome"] = 1
+        store.limits["chrome"] = Limit(1)
         open("chrome")
         clock.advance(MINUTE)
 
@@ -323,7 +324,7 @@ class LimitEnforcerTest {
     @Test
     fun `sem Device Owner nao altera nada`() = runTest {
         controller.owner = false
-        store.limits["chrome"] = 1
+        store.limits["chrome"] = Limit(1)
 
         assertFalse(enforcer.check().status.active)
         assertTrue(controller.calls.isEmpty())
@@ -340,5 +341,65 @@ class LimitEnforcerTest {
         }
 
         assertEquals(3, store.usageSaves) // ao iniciar, aos 15 s e aos 30 s
+    }
+
+    private val weekdays = Limit(10, Limit.WEEKDAYS)
+
+    @Test
+    fun `fora dos dias escolhidos o app fica livre e o uso nao conta`() = runTest {
+        enforcer.setLimit("chrome", weekdays) // quinta
+        open("chrome")
+        clock.advance(10 * MINUTE)
+        enforcer.check()
+        assertEquals(setOf("chrome"), controller.suspended)
+
+        clock.wall = 12 * DAY_MS + DAY_MS / 2 // sábado
+        val saturday = enforcer.check().status
+        assertTrue(controller.suspended.isEmpty())
+        assertTrue(saturday.apps["chrome"]!!.freeToday)
+
+        open("chrome")
+        clock.advance(60 * MINUTE)
+        assertTrue(enforcer.check().status.blocked.isEmpty())
+        assertTrue(controller.suspended.isEmpty())
+    }
+
+    @Test
+    fun `na segunda o limite volta e comeca do zero`() = runTest {
+        clock.wall = 13 * DAY_MS + DAY_MS - 30 * MINUTE // domingo, 23h30
+        enforcer.setLimit("chrome", weekdays)
+        open("chrome")
+        clock.advance(35 * MINUTE)
+        val monday = enforcer.check().status.apps["chrome"]!!
+        assertFalse(monday.freeToday)
+        assertEquals(5 * MINUTE, monday.usedMs)
+
+        clock.advance(5 * MINUTE)
+        assertEquals("chrome", enforcer.check().interrupted)
+    }
+
+    @Test
+    fun `em dia livre a falta do acesso ao uso nao bloqueia`() = runTest {
+        clock.wall = 12 * DAY_MS + DAY_MS / 2
+        usage.access = false
+        enforcer.setLimit("chrome", weekdays)
+        assertTrue(controller.suspended.isEmpty())
+    }
+
+    @Test
+    fun `tirar o dia de hoje libera um app esgotado`() = runTest {
+        enforcer.setLimit("chrome", 10)
+        open("chrome")
+        clock.advance(10 * MINUTE)
+        enforcer.check()
+        assertEquals(setOf("chrome"), controller.suspended)
+
+        enforcer.setLimit("chrome", Limit(10, Limit.WEEKEND))
+        assertTrue(controller.suspended.isEmpty())
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `limite sem nenhum dia nao existe`() {
+        Limit(10, emptySet())
     }
 }

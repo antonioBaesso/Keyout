@@ -13,10 +13,12 @@ import kotlinx.coroutines.flow.asStateFlow
 
 data class AppTime(
     val packageName: String,
-    val limitMinutes: Int,
+    val limit: Limit,
     val usedMs: Long,
     val allowedMs: Long,
     val blocked: Boolean,
+    /** Hoje é um dia sem limite para este app. */
+    val freeToday: Boolean,
 )
 
 data class LimitsStatus(
@@ -26,6 +28,7 @@ data class LimitsStatus(
     val apps: Map<String, AppTime> = emptyMap(),
 ) {
     val blocked: Set<String> get() = apps.values.filter { it.blocked }.map { it.packageName }.toSet()
+    val freeToday: Set<String> get() = apps.values.filter { it.freeToday }.map { it.packageName }.toSet()
 }
 
 /** Resultado de uma conferência, com o que o serviço precisa fazer em seguida. */
@@ -74,12 +77,12 @@ class LimitEnforcer @Inject constructor(
     /** Espera até [ms], ou menos se um limite mudar ou o controle for removido. */
     suspend fun awaitNext(ms: Long) = lock.awaitChange(ms)
 
-    suspend fun setLimit(packageName: String, minutes: Int?) {
-        require(minutes == null || minutes in MINUTES) { "Minutos fora do intervalo" }
+    suspend fun setLimit(packageName: String, limit: Limit?) {
+        require(limit == null || limit.minutes in MINUTES) { "Minutos fora do intervalo" }
         lock.withLock {
             check(controller.isDeviceOwner()) { "O Keyout não é o Device Owner" }
-            store.setLimit(packageName, minutes)
-            if (minutes == null) controller.setSuspended(setOf(packageName), false)
+            store.setLimit(packageName, limit)
+            if (limit == null) controller.setSuspended(setOf(packageName), false)
             evaluate(saveNow = false)
         }
         lock.notifyChange()
@@ -120,11 +123,12 @@ class LimitEnforcer @Inject constructor(
         val used = if (hasAccess) measure(now, day) else knownUsage(day)
         val extra = store.extraMs(day.name)
         val suspended = controller.suspendedAmong(limits.keys)
-        val times = limits.mapValues { (name, minutes) ->
+        val times = limits.mapValues { (name, limit) ->
             val usedMs = used[name] ?: 0
-            val allowedMs = minutes * MINUTE_MS + (extra[name] ?: 0)
+            val allowedMs = limit.minutes * MINUTE_MS + (extra[name] ?: 0)
             // Sem acesso ao uso não há como medir. Liberar premiaria quem desligasse a permissão.
-            AppTime(name, minutes, usedMs, allowedMs, blocked = !hasAccess || usedMs >= allowedMs)
+            val free = day.weekday !in limit.days
+            AppTime(name, limit, usedMs, allowedMs, blocked = !free && (!hasAccess || usedMs >= allowedMs), free)
         }
         val exhausted = times.filterValues { it.blocked }.keys
         val toBlock = exhausted - suspended
@@ -229,9 +233,9 @@ class LimitEnforcer @Inject constructor(
     }
 
     private fun nextInMs(status: LimitsStatus): Long = when {
-        status.apps.isEmpty() -> IDLE_MS
+        status.apps.values.all { it.freeToday } -> IDLE_MS
         status.blocked.isNotEmpty() -> BLOCKED_MS
-        else -> status.apps.values.map { it.allowedMs - it.usedMs }.filter { it > 0 }.minOrNull()
+        else -> status.apps.values.filterNot { it.freeToday }.map { it.allowedMs - it.usedMs }.filter { it > 0 }.minOrNull()
             ?.coerceIn(MIN_MS, WATCH_MS) ?: WATCH_MS
     }
 

@@ -19,6 +19,7 @@ class SystemDayClock @Inject constructor() : DayClock {
             name = date.toString(),
             startMs = date.atStartOfDay(zone).toInstant().toEpochMilli(),
             endMs = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli(),
+            weekday = date.dayOfWeek,
         )
     }
 }

@@ -11,6 +11,8 @@
 8. Na tela de bloqueio, "Continuar" e "Sair" são dois botões grandes, logo abaixo da escolha do tempo.
 9. A lista de apps tem pesquisa pelo nome, sem diferenciar maiúsculas nem acentos.
 10. O calendário mostra um gráfico de barras com o tempo de cada dia do mês, e uma barra por app no dia escolhido.
+11. O limite vale só nos dias da semana escolhidos (todos, por padrão). Nos outros o app fica livre, mesmo sem o
+    acesso ao uso, e o tempo não conta para o limite. O calendário continua mostrando o uso real.
 
 ## Como funciona
 - `MonitorService` (serviço em primeiro plano, tipo `systemExempted`, permitido ao Device Owner) chama

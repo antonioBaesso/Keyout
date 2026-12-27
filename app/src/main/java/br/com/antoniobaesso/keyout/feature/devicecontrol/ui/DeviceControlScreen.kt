@@ -77,7 +77,7 @@ private const val SET_OWNER_COMMAND =
     "adb shell dpm set-device-owner br.com.antoniobaesso.keyout/.AdminReceiver"
 
 /** Limites de tempo, que são outra funcionalidade, para filtrar e contar os apps. */
-data class AppLimits(val limited: Set<String>, val blocked: Set<String>)
+data class AppLimits(val limited: Set<String>, val blocked: Set<String>, val freeToday: Set<String>)
 
 /**
  * Aba com os apps. As outras funcionalidades entram por aqui: [summary] recebe os totais da lista,
@@ -109,6 +109,7 @@ fun DeviceAppsRoute(
         else -> AppList(status.apps, limits, summary, notice) { app ->
             val tint = when (app.packageName) {
                 in limits.blocked -> LimitTints.exhausted
+                in limits.freeToday -> null
                 in limits.limited -> LimitTints.withinLimit
                 else -> null
             }

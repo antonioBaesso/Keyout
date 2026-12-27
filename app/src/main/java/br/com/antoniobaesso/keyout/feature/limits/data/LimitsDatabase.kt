@@ -1,6 +1,7 @@
 package br.com.antoniobaesso.keyout.feature.limits.data
 
 import androidx.room.AutoMigration
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -12,7 +13,12 @@ import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Entity
-data class AppLimit(@PrimaryKey val packageName: String, val minutes: Int)
+data class AppLimit(
+    @PrimaryKey val packageName: String,
+    val minutes: Int,
+    /** Dias em que vale, um bit por dia a partir de segunda. Os limites antigos valem todos os dias. */
+    @ColumnInfo(defaultValue = "127") val days: Int,
+)
 
 @Entity(primaryKeys = ["day", "packageName"])
 data class DailyUsage(val day: String, val packageName: String, val usedMs: Long)
@@ -92,8 +98,8 @@ abstract class LimitsDao {
 /** O arquivo [NAME] fica fora do backup: ver backup_rules.xml e data_extraction_rules.xml. */
 @Database(
     entities = [AppLimit::class, DailyUsage::class, MeasuredDay::class, ExtraTime::class, KnownApp::class],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class LimitsDatabase : RoomDatabase() {
     abstract fun dao(): LimitsDao

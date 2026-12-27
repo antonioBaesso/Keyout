@@ -1,7 +1,9 @@
 package br.com.antoniobaesso.keyout.feature.limits.data
 
+import br.com.antoniobaesso.keyout.feature.limits.domain.Limit
 import br.com.antoniobaesso.keyout.feature.limits.domain.LimitsStore
 import br.com.antoniobaesso.keyout.feature.limits.domain.SavedUsage
+import java.time.DayOfWeek
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -13,10 +15,17 @@ class RoomLimitsStore @Inject constructor(
     /** Pacotes sem nome já consultados neste processo: são partes do sistema, sem ícone. */
     private val nameless = mutableSetOf<String>()
 
-    override suspend fun limits() = dao.limits().associate { it.packageName to it.minutes }
+    override suspend fun limits() = dao.limits().associate { it.packageName to Limit(it.minutes, daysOf(it.days)) }
 
-    override suspend fun setLimit(packageName: String, minutes: Int?) =
-        if (minutes == null) dao.deleteLimit(packageName) else dao.saveLimit(AppLimit(packageName, minutes))
+    override suspend fun setLimit(packageName: String, limit: Limit?) = if (limit == null) {
+        dao.deleteLimit(packageName)
+    } else {
+        dao.saveLimit(AppLimit(packageName, limit.minutes, limit.days.sumOf { it.bit }))
+    }
+
+    private fun daysOf(bits: Int) = DayOfWeek.entries.filter { bits and it.bit != 0 }.toSet()
+
+    private val DayOfWeek.bit get() = 1 shl ordinal
 
     override suspend fun extraMs(day: String) = dao.extra(day).associate { it.packageName to it.extraMs }
 

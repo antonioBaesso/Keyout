@@ -2,6 +2,7 @@ package br.com.antoniobaesso.keyout.feature.limits.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.antoniobaesso.keyout.feature.limits.domain.Limit
 import br.com.antoniobaesso.keyout.feature.limits.domain.LimitEnforcer
 import br.com.antoniobaesso.keyout.feature.limits.domain.LimitsStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -35,10 +36,10 @@ class LimitsViewModel @Inject constructor(private val enforcer: LimitEnforcer) :
     fun closeEditor() = local.update { it.copy(editing = null) }
 
     /** Com null, remove o limite. [onSaved] só é chamado se a mudança foi gravada. */
-    fun save(minutes: Int?, onSaved: () -> Unit) {
+    fun save(limit: Limit?, onSaved: () -> Unit) {
         val packageName = local.value.editing ?: return
         run {
-            enforcer.setLimit(packageName, minutes)
+            enforcer.setLimit(packageName, limit)
             closeEditor()
             onSaved()
         }

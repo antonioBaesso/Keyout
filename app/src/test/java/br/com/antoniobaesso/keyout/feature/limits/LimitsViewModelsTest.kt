@@ -6,6 +6,7 @@ import br.com.antoniobaesso.keyout.feature.guardian.PASSWORD
 import br.com.antoniobaesso.keyout.feature.guardian.WRONG
 import br.com.antoniobaesso.keyout.feature.guardian.setUp
 import br.com.antoniobaesso.keyout.feature.guardian.testAuth
+import br.com.antoniobaesso.keyout.feature.limits.domain.Limit
 import br.com.antoniobaesso.keyout.feature.limits.domain.LimitEnforcer
 import br.com.antoniobaesso.keyout.feature.limits.domain.UsageEvent.Kind
 import br.com.antoniobaesso.keyout.feature.limits.ui.BlockMessage
@@ -56,9 +57,9 @@ class LimitsViewModelsTest {
         val viewModel = LimitsViewModel(enforcer)
         var saved = 0
         viewModel.edit("chrome")
-        viewModel.save(30) { saved++ }
+        viewModel.save(Limit(30)) { saved++ }
         advanceUntilIdle()
-        assertEquals(30, viewModel.state.value.status.apps["chrome"]!!.limitMinutes)
+        assertEquals(30, viewModel.state.value.status.apps["chrome"]!!.limit.minutes)
         assertNull(viewModel.state.value.editing)
 
         viewModel.edit("chrome")
@@ -91,7 +92,7 @@ class LimitsViewModelsTest {
         val viewModel = LimitsViewModel(enforcer)
         controller.owner = false
         viewModel.edit("chrome")
-        viewModel.save(30) { error("não deveria salvar") }
+        viewModel.save(Limit(30)) { error("não deveria salvar") }
         assertTrue(viewModel.state.value.failed.not())
         advanceUntilIdle()
 

@@ -11,7 +11,10 @@ import br.com.antoniobaesso.keyout.feature.limits.data.AppNames
 import br.com.antoniobaesso.keyout.feature.limits.data.LauncherAppNames
 import br.com.antoniobaesso.keyout.feature.limits.data.LimitsDatabase
 import br.com.antoniobaesso.keyout.feature.limits.data.RoomLimitsStore
+import br.com.antoniobaesso.keyout.feature.limits.domain.Limit
 import br.com.antoniobaesso.keyout.feature.limits.domain.SavedUsage
+import java.time.LocalDate
+import java.time.YearMonth
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -19,8 +22,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.LocalDate
-import java.time.YearMonth
 
 /** Banco em memória: não toca nos limites reais do app. */
 @RunWith(AndroidJUnit4::class)
@@ -40,12 +41,13 @@ class RoomLimitsStoreTest {
 
     @Test
     fun gravaAlteraERemoveLimites() = runBlocking {
-        store.setLimit("a", 10)
-        store.setLimit("a", 20)
-        store.setLimit("b", 5)
+        store.setLimit("a", Limit(10))
+        store.setLimit("a", Limit(20, Limit.WEEKDAYS))
+        store.setLimit("b", Limit(5))
         store.setLimit("b", null)
+        store.setLimit("c", Limit(7))
 
-        assertEquals(mapOf("a" to 20), store.limits())
+        assertEquals(mapOf("a" to Limit(20, Limit.WEEKDAYS), "c" to Limit(7)), store.limits())
     }
 
     @Test

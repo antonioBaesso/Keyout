@@ -101,7 +101,7 @@ fun KeyoutTabs(
                         when (shown) {
                             KeyoutTab.Apps -> DeviceAppsRoute(
                                 viewModel = device,
-                                limits = AppLimits(times.apps.keys, times.blocked),
+                                limits = AppLimits(times.apps.keys, times.blocked, times.freeToday),
                                 summary = { limited, suspended ->
                                     TodayCard(history, limited, suspended) { onTab(KeyoutTab.Calendar) }
                                 },
