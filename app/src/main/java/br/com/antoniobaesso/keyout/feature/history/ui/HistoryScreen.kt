@@ -1,7 +1,8 @@
 package br.com.antoniobaesso.keyout.feature.history.ui
 
+import android.text.format.DateFormat
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -30,9 +30,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,10 +47,15 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.antoniobaesso.keyout.R
+import br.com.antoniobaesso.keyout.core.ui.AppCard
 import br.com.antoniobaesso.keyout.core.ui.AppIcon
+import br.com.antoniobaesso.keyout.core.ui.PageTitle
+import br.com.antoniobaesso.keyout.core.ui.Tag
+import br.com.antoniobaesso.keyout.core.ui.UsageBar
+import br.com.antoniobaesso.keyout.core.ui.barFraction
+import br.com.antoniobaesso.keyout.core.ui.formatDuration
 import br.com.antoniobaesso.keyout.feature.history.domain.AppUse
 import br.com.antoniobaesso.keyout.feature.history.domain.DayUse
 import br.com.antoniobaesso.keyout.feature.history.domain.weeksOf
@@ -63,7 +67,7 @@ import java.time.temporal.WeekFields
 import java.util.Locale
 
 @Composable
-fun HistoryRoute(viewModel: HistoryViewModel = hiltViewModel()) {
+fun HistoryRoute(viewModel: HistoryViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     HistoryScreen(state, viewModel::select, viewModel::previousMonth, viewModel::nextMonth, viewModel::retry)
 }
@@ -83,19 +87,28 @@ private fun HistoryScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { MonthBar(state, locale, onPrevious, onNext) }
-        item { MonthGrid(state, locale, onSelect) }
+        item { PageTitle(stringResource(R.string.calendar_title), stringResource(R.string.calendar_text)) }
+        item {
+            AppCard {
+                MonthBar(state, locale, onPrevious, onNext)
+                MonthGrid(state, locale, onSelect)
+            }
+        }
         if (state.failed) {
             item {
-                Text(stringResource(R.string.history_failed), color = MaterialTheme.colorScheme.error)
-                Button(onRetry) { Text(stringResource(R.string.check_again)) }
+                AppCard {
+                    Text(stringResource(R.string.history_failed), color = MaterialTheme.colorScheme.error)
+                    Button(onRetry) { Text(stringResource(R.string.check_again)) }
+                }
             }
         } else if (!state.loading) {
-            item { MonthChart(state, onSelect) }
-            item { DayHeader(state.selected, day, locale) }
-            val longest = day?.apps.orEmpty().maxOfOrNull { it.usedMs } ?: 0
-            items(day?.apps.orEmpty(), key = { it.packageName }) { app ->
-                AppUseRow(app, longest, Modifier.animateItem())
+            if (state.days.isNotEmpty()) item { AppCard { MonthChart(state, onSelect) } }
+            item {
+                AppCard(Modifier.animateContentSize()) {
+                    DayHeader(state.selected, day, locale)
+                    val longest = day?.apps.orEmpty().maxOfOrNull { it.usedMs } ?: 0
+                    day?.apps?.forEach { app -> key(app.packageName) { AppUseRow(app, longest) } }
+                }
             }
         }
     }
@@ -109,19 +122,27 @@ private fun MonthChart(state: HistoryUiState, onSelect: (LocalDate) -> Unit) {
     Column(Modifier.clearAndSetSemantics { }) {
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.chart_title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.chart_highest, duration(highest)), style = MaterialTheme.typography.labelMedium)
+            Tag(
+                stringResource(R.string.chart_highest, formatDuration(highest)),
+                MaterialTheme.colorScheme.primaryContainer,
+                MaterialTheme.colorScheme.onPrimaryContainer,
+            )
         }
-        Row(Modifier.fillMaxWidth().height(120.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            days.forEach { date ->
-                DayBar(
-                    ms = state.days[date]?.totalMs ?: 0,
-                    highest = highest,
-                    selected = date == state.selected,
-                    modifier = Modifier.weight(1f).clickable(enabled = date <= state.today) { onSelect(date) },
-                )
+        Box(Modifier.height(120.dp)) {
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+                repeat(GRID_LINES) { HorizontalDivider() }
+            }
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                days.forEach { date ->
+                    DayBar(
+                        ms = state.days[date]?.totalMs ?: 0,
+                        highest = highest,
+                        selected = date == state.selected,
+                        modifier = Modifier.weight(1f).clickable(enabled = date <= state.today) { onSelect(date) },
+                    )
+                }
             }
         }
-        HorizontalDivider()
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             days.forEach { date ->
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
@@ -150,9 +171,9 @@ private fun DayBar(ms: Long, highest: Long, selected: Boolean, modifier: Modifie
 }
 
 @Composable
-private fun AppUseRow(app: AppUse, longest: Long, modifier: Modifier) {
+private fun AppUseRow(app: AppUse, longest: Long) {
     Row(
-        modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -160,40 +181,31 @@ private fun AppUseRow(app: AppUse, longest: Long, modifier: Modifier) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(app.name, Modifier.weight(1f))
-                Text(duration(app.usedMs), style = MaterialTheme.typography.titleSmall)
+                Text(formatDuration(app.usedMs), style = MaterialTheme.typography.titleSmall)
             }
-            Box(Modifier.fillMaxWidth(barFraction(app.usedMs, longest)).height(8.dp).background(barColor(true), BAR_SHAPE))
+            UsageBar(app.usedMs, longest)
         }
     }
 }
 
+private const val GRID_LINES = 5
 private val COLUMN_SHAPE = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)
-private val BAR_SHAPE = RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp)
 
 @Composable
 private fun barColor(selected: Boolean): Color =
     MaterialTheme.colorScheme.primary.copy(alpha = if (selected) 1f else 0.5f)
 
-/** Tamanho da barra em relação à maior, crescendo a partir de zero. Uso pequeno continua visível. */
-@Composable
-private fun barFraction(ms: Long, highest: Long): Float {
-    val target = if (ms <= 0 || highest <= 0) 0f else (ms.toFloat() / highest).coerceAtLeast(0.02f)
-    var shown by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(target) { shown = target }
-    val fraction by animateFloatAsState(shown, label = "barra")
-    return fraction
-}
-
 @Composable
 private fun MonthBar(state: HistoryUiState, locale: Locale, onPrevious: () -> Unit, onNext: () -> Unit) {
-    // LLLL é o nome do mês sozinho, sem a flexão usada dentro de uma data.
-    val title = DateTimeFormatter.ofPattern("LLLL yyyy", locale).format(state.month)
+    // Cada idioma tem a sua ordem: "dezembro de 2026", "December 2026".
+    val pattern = remember(locale) { DateFormat.getBestDateTimePattern(locale, "yMMMM") }
+    val title = DateTimeFormatter.ofPattern(pattern, locale).format(state.month)
         .replaceFirstChar { it.titlecase(locale) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         IconButton(onPrevious, enabled = state.canGoBack) {
             Icon(painterResource(R.drawable.ic_previous), stringResource(R.string.previous_month))
         }
-        Text(title, Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge)
+        Text(title, Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
         IconButton(onNext, enabled = state.canGoForward) {
             Icon(painterResource(R.drawable.ic_next), stringResource(R.string.next_month))
         }
@@ -208,7 +220,8 @@ private fun MonthGrid(state: HistoryUiState, locale: Locale, onSelect: (LocalDat
         Row(Modifier.clearAndSetSemantics { }) {
             repeat(7) {
                 Text(
-                    firstDay.plus(it.toLong()).getDisplayName(TextStyle.NARROW_STANDALONE, locale),
+                    firstDay.plus(it.toLong()).getDisplayName(TextStyle.SHORT_STANDALONE, locale)
+                        .removeSuffix(".").replaceFirstChar { letter -> letter.titlecase(locale) },
                     Modifier.weight(1f),
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelMedium,
@@ -235,12 +248,12 @@ private fun DayCell(date: LocalDate, state: HistoryUiState, locale: Locale, modi
     val selected = date == state.selected
     val future = date > state.today
     val description = fullDate(date, locale) + ", " +
-        (use?.let { duration(it.totalMs) } ?: stringResource(R.string.no_usage))
+        (use?.let { formatDuration(it.totalMs) } ?: stringResource(R.string.no_usage))
     val shape = RoundedCornerShape(12.dp)
     val color by animateColorAsState(
         when {
             selected -> MaterialTheme.colorScheme.primary
-            use != null -> MaterialTheme.colorScheme.secondaryContainer
+            use != null -> MaterialTheme.colorScheme.surfaceVariant
             else -> Color.Transparent
         },
         label = "dia",
@@ -256,7 +269,7 @@ private fun DayCell(date: LocalDate, state: HistoryUiState, locale: Locale, modi
         // O Surface só deduz a cor do texto de cores exatas do tema, não das intermediárias da animação.
         contentColor = when {
             selected -> MaterialTheme.colorScheme.onPrimary
-            use != null -> MaterialTheme.colorScheme.onSecondaryContainer
+            use != null -> MaterialTheme.colorScheme.onPrimaryContainer
             else -> MaterialTheme.colorScheme.onSurface
         },
     ) {
@@ -273,12 +286,12 @@ private fun DayCell(date: LocalDate, state: HistoryUiState, locale: Locale, modi
 @Composable
 private fun DayHeader(date: LocalDate, use: DayUse?, locale: Locale) {
     Column {
-        Text(fullDate(date, locale), style = MaterialTheme.typography.titleMedium)
+        Text(fullDate(date, locale).replaceFirstChar { it.titlecase(locale) }, style = MaterialTheme.typography.titleMedium)
         Text(
             if (use == null) {
                 stringResource(R.string.no_usage)
             } else {
-                stringResource(R.string.day_total, duration(use.totalMs))
+                stringResource(R.string.day_total, formatDuration(use.totalMs))
             },
         )
     }
@@ -286,16 +299,6 @@ private fun DayHeader(date: LocalDate, use: DayUse?, locale: Locale) {
 
 private fun fullDate(date: LocalDate, locale: Locale): String =
     DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale).format(date)
-
-@Composable
-private fun duration(ms: Long): String {
-    val minutes = (ms / 60_000).toInt()
-    return when {
-        minutes == 0 -> stringResource(R.string.duration_less)
-        minutes < 60 -> stringResource(R.string.minutes_short, minutes)
-        else -> stringResource(R.string.duration_hours, minutes / 60, minutes % 60)
-    }
-}
 
 /** Cabe na célula do calendário. */
 @Composable

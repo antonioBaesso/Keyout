@@ -2,7 +2,6 @@ package br.com.antoniobaesso.keyout.feature.guardian.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
@@ -20,6 +19,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.res.stringResource
@@ -27,6 +27,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.antoniobaesso.keyout.R
+import br.com.antoniobaesso.keyout.core.ui.AppCard
+import br.com.antoniobaesso.keyout.core.ui.BrandBar
 import br.com.antoniobaesso.keyout.core.ui.EnterAnimation
 import br.com.antoniobaesso.keyout.core.ui.SecretField
 import br.com.antoniobaesso.keyout.core.ui.formatWait
@@ -125,13 +127,11 @@ private fun FailedScreen(damaged: Boolean, onRetry: () -> Unit) {
 
 @Composable
 private fun Form(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Scaffold { insets ->
+    Scaffold(topBar = { BrandBar() }) { insets ->
         EnterAnimation(modifier.fillMaxSize().padding(insets).imePadding()) {
             Column(
-                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                    .animateContentSize().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) { content() }
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            ) { AppCard(Modifier.animateContentSize()) { content() } }
         }
     }
 }

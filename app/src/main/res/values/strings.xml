@@ -97,5 +97,31 @@
     <string name="clear_search">Limpar pesquisa</string>
     <string name="no_apps_found">Nenhum app encontrado.</string>
     <string name="chart_title">Tempo por dia</string>
-    <string name="chart_highest">Maior: %1$s</string>
+    <string name="chart_highest">Pico: %1$s</string>
+    <string name="brand" translatable="false">Keyout</string>
+    <string name="apps_title">Seus aplicativos</string>
+    <string name="apps_text">Defina limites e gerencie o acesso aos apps.</string>
+    <string name="calendar_title">Tempo de tela</string>
+    <string name="calendar_text">Consulte o histórico de uso por dia.</string>
+    <string name="settings_title">Configurações</string>
+    <string name="settings_text">Gerencie as permissões e a proteção do Keyout.</string>
+    <string name="today_title">Uso de hoje</string>
+    <string name="today_unknown">Indisponível</string>
+    <string name="today_loading">…</string>
+    <string name="today_none">0 min</string>
+    <string name="see_history">Ver histórico</string>
+    <plurals name="limited_count">
+        <item quantity="one">%1$d app com limite</item>
+        <item quantity="many">%1$d apps com limite</item>
+        <item quantity="other">%1$d apps com limite</item>
+    </plurals>
+    <plurals name="suspended_count">
+        <item quantity="one">%1$d suspenso</item>
+        <item quantity="many">%1$d suspensos</item>
+        <item quantity="other">%1$d suspensos</item>
+    </plurals>
+    <string name="filter_all">Todos %1$d</string>
+    <string name="filter_limited">Com limite %1$d</string>
+    <string name="filter_suspended">Suspensos %1$d</string>
+    <string name="suspended_by_hand">Suspenso manualmente</string>
 </resources>

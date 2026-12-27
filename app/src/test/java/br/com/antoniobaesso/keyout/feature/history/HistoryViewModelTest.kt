@@ -4,6 +4,9 @@ import br.com.antoniobaesso.keyout.feature.history.domain.AppUse
 import br.com.antoniobaesso.keyout.feature.history.domain.DayUse
 import br.com.antoniobaesso.keyout.feature.history.domain.UsageHistory
 import br.com.antoniobaesso.keyout.feature.history.ui.HistoryViewModel
+import br.com.antoniobaesso.keyout.feature.history.ui.TodayUse
+import java.time.LocalDate
+import java.time.YearMonth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -21,14 +24,14 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.time.LocalDate
-import java.time.YearMonth
 
 private class FakeHistory : UsageHistory {
     val days = MutableStateFlow(emptyMap<LocalDate, DayUse>())
     var fails = false
 
-    override fun today(): LocalDate = LocalDate.of(2026, 12, 26)
+    var now: LocalDate = LocalDate.of(2026, 12, 26)
+
+    override fun today() = now
 
     override fun firstDay(): Flow<LocalDate?> = days.map { it.keys.minOrNull() }
 
@@ -94,6 +97,42 @@ class HistoryViewModelTest {
         assertEquals(today.minusDays(3), state.selected)
         viewModel.select(today.plusDays(1))
         assertEquals(today.minusDays(3), state.selected)
+    }
+
+    @Test
+    fun `o total de hoje nao depende do dia escolhido`() = runTest {
+        history.days.value = mapOf(today to use(1000), today.minusDays(1) to use(9000))
+        show()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.todayUse.collect {} }
+        viewModel.select(today.minusDays(1))
+        assertEquals(1000L, viewModel.todayUse.value.ms)
+
+        history.days.value = emptyMap()
+        assertEquals(0L, viewModel.todayUse.value.ms)
+    }
+
+    @Test
+    fun `falha ao ler o total de hoje nao vira zero`() = runTest {
+        history.fails = true
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.todayUse.collect {} }
+        assertEquals(TodayUse(failed = true), viewModel.todayUse.value)
+
+        history.fails = false
+        history.days.value = mapOf(today to use(1000))
+        viewModel.retry()
+        assertEquals(TodayUse(1000), viewModel.todayUse.value)
+    }
+
+    @Test
+    fun `o total de hoje acompanha a virada do mes`() = runTest {
+        history.days.value = mapOf(today to use(1000))
+        assertEquals(TodayUse(), viewModel.todayUse.value) // carregando não é zero
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.todayUse.collect {} }
+        assertEquals(1000L, viewModel.todayUse.value.ms)
+
+        history.now = LocalDate.of(2027, 1, 1)
+        history.days.value = mapOf(today to use(1000), history.now to use(50))
+        assertEquals(50L, viewModel.todayUse.value.ms)
     }
 
     @Test

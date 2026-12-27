@@ -1,6 +1,9 @@
 package br.com.antoniobaesso.keyout.feature.devicecontrol.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -8,10 +11,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
@@ -19,14 +26,17 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,29 +48,44 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.antoniobaesso.keyout.R
+import br.com.antoniobaesso.keyout.core.ui.AppCard
 import br.com.antoniobaesso.keyout.core.ui.AppIcon
+import br.com.antoniobaesso.keyout.core.ui.CardTitle
+import br.com.antoniobaesso.keyout.core.ui.PageTitle
 import br.com.antoniobaesso.keyout.core.ui.SecretField
 import br.com.antoniobaesso.keyout.core.ui.appName
 import br.com.antoniobaesso.keyout.core.ui.formatWait
+import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.AppFilter
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.ControlledApp
+import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.filteredBy
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.matching
 
 private const val SET_OWNER_COMMAND =
     "adb shell dpm set-device-owner br.com.antoniobaesso.keyout/.AdminReceiver"
 
+/** Limites de tempo, que são outra funcionalidade, para filtrar e contar os apps. */
+data class AppLimits(val limited: Set<String>, val blocked: Set<String>)
+
 /**
- * Aba com os apps. Os limites de uso são outra funcionalidade e entram por aqui: [header] acima da lista e
- * [appControls] em cada app, recebendo o botão de bloqueio manual.
+ * Aba com os apps. As outras funcionalidades entram por aqui: [summary] recebe os totais da lista,
+ * [notice] fica logo abaixo e, em cada app, [appStatus] diz a situação e [appControls] recebe o botão de
+ * bloqueio manual.
  */
 @Composable
 fun DeviceAppsRoute(
     viewModel: DeviceControlViewModel,
-    header: @Composable () -> Unit,
+    limits: AppLimits,
+    summary: @Composable (limited: Int, suspended: Int) -> Unit,
+    notice: @Composable () -> Unit,
+    appStatus: @Composable (ControlledApp) -> Unit,
     appControls: @Composable (app: ControlledApp, manualBlock: @Composable () -> Unit) -> Unit,
     onRefresh: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -68,46 +93,108 @@ fun DeviceAppsRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val status = state.status
     when {
-        status == null -> if (!state.working) StatusUnavailable(onRefresh)
-        !status.isDeviceOwner -> Section(stringResource(R.string.apps_need_owner), Modifier.padding(16.dp)) {
-            Button(onOpenSettings) { Text(stringResource(R.string.tab_settings)) }
+        status == null -> if (!state.working) Column(Modifier.padding(16.dp)) { StatusUnavailable(onRefresh) }
+        !status.isDeviceOwner -> Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            PageTitle(stringResource(R.string.apps_title), stringResource(R.string.apps_text))
+            AppCard {
+                Text(stringResource(R.string.apps_need_owner))
+                Button(onOpenSettings) { Text(stringResource(R.string.tab_settings)) }
+            }
         }
-        else -> SearchableApps(status.apps, header) { app ->
-            appControls(app) {
-                OutlinedButton({ viewModel.setSuspended(app, !app.suspended) }, enabled = !state.working) {
-                    Text(stringResource(if (app.suspended) R.string.unsuspend else R.string.suspend))
+        else -> AppList(status.apps, limits, summary, notice) { app ->
+            AppCard {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    AppIcon(app.packageName, 44.dp)
+                    Column(Modifier.weight(1f)) {
+                        Text(app.label, style = MaterialTheme.typography.titleMedium)
+                        appStatus(app)
+                    }
+                }
+                appControls(app) {
+                    OutlinedButton({ viewModel.setSuspended(app, !app.suspended) }, enabled = !state.working) {
+                        Text(stringResource(if (app.suspended) R.string.unsuspend else R.string.suspend))
+                    }
                 }
             }
         }
     }
 }
 
-/** A pesquisa e o [header] ficam fora da lista: continuam na tela ao rolar. */
+/** A pesquisa e os filtros ficam presos no topo ao rolar. */
 @Composable
-private fun SearchableApps(
+private fun AppList(
     apps: List<ControlledApp>,
-    header: @Composable () -> Unit,
-    controls: @Composable (ControlledApp) -> Unit,
+    limits: AppLimits,
+    summary: @Composable (limited: Int, suspended: Int) -> Unit,
+    notice: @Composable () -> Unit,
+    card: @Composable (ControlledApp) -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    val found = remember(apps, query) { apps.matching(query) }
+    var filter by rememberSaveable { mutableStateOf(AppFilter.All) }
+    val byFilter = remember(apps, limits) {
+        AppFilter.entries.associateWith { apps.filteredBy(it, limits.limited, limits.blocked) }
+    }
+    val found = remember(byFilter, filter, query) { byFilter.getValue(filter).matching(query) }
     val list = rememberLazyListState()
-    Column(Modifier.fillMaxSize().imePadding()) {
-        Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp)) {
-            SearchField(query) {
-                query = it
-                list.requestScrollToItem(0)
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().imePadding(),
+        state = list,
+        contentPadding = PaddingValues(vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(key = "summary") {
+            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                PageTitle(stringResource(R.string.apps_title), stringResource(R.string.apps_text))
+                summary(byFilter.getValue(AppFilter.Limited).size, byFilter.getValue(AppFilter.Suspended).size)
+                notice()
             }
-            header()
         }
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            state = list,
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (found.isEmpty()) item { Text(stringResource(R.string.no_apps_found), Modifier.animateItem()) }
-            items(found, key = { it.packageName }) { app -> AppRow(app, Modifier.animateItem()) { controls(app) } }
+        stickyHeader(key = "search") {
+            Column(
+                Modifier.background(MaterialTheme.colorScheme.background).padding(start = 16.dp, top = 8.dp, end = 16.dp),
+            ) {
+                SearchField(query) {
+                    query = it
+                    // Leva a pesquisa ao topo, para o teclado não cobrir o resultado.
+                    list.requestScrollToItem(SEARCH_INDEX)
+                }
+                Filters(filter, byFilter.mapValues { it.value.size }) {
+                    filter = it
+                    if (list.firstVisibleItemIndex >= SEARCH_INDEX) list.requestScrollToItem(SEARCH_INDEX)
+                }
+            }
+        }
+        if (found.isEmpty()) {
+            item(key = "empty") {
+                Text(stringResource(R.string.no_apps_found), Modifier.padding(horizontal = 16.dp).animateItem())
+            }
+        }
+        items(found, key = { it.packageName }) { app ->
+            Box(Modifier.padding(horizontal = 16.dp).animateItem()) { card(app) }
+        }
+    }
+}
+
+private const val SEARCH_INDEX = 1
+
+@Composable
+private fun Filters(selected: AppFilter, counts: Map<AppFilter, Int>, onSelect: (AppFilter) -> Unit) {
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()).padding(top = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        AppFilter.entries.forEach { filter ->
+            val label = when (filter) {
+                AppFilter.All -> R.string.filter_all
+                AppFilter.Limited -> R.string.filter_limited
+                AppFilter.Suspended -> R.string.filter_suspended
+            }
+            FilterChip(
+                selected = filter == selected,
+                onClick = { onSelect(filter) },
+                label = { Text(stringResource(label, counts.getValue(filter))) },
+                shape = CircleShape,
+            )
         }
     }
 }
@@ -115,11 +202,12 @@ private fun SearchableApps(
 @Composable
 private fun SearchField(query: String, onChange: (String) -> Unit) {
     val focus = LocalFocusManager.current
+    val name = stringResource(R.string.search_apps)
     OutlinedTextField(
         value = query,
         onValueChange = onChange,
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(stringResource(R.string.search_apps)) },
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = name },
+        placeholder = { Text(name) },
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
         trailingIcon = {
             if (query.isNotEmpty()) {
@@ -129,6 +217,12 @@ private fun SearchField(query: String, onChange: (String) -> Unit) {
             }
         },
         singleLine = true,
+        shape = RoundedCornerShape(16.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+        ),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
     )
@@ -141,8 +235,9 @@ fun DeviceSettingsRoute(viewModel: DeviceControlViewModel, permissions: @Composa
     val status = state.status
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        PageTitle(stringResource(R.string.settings_title), stringResource(R.string.settings_text))
         when {
             // Mantém a saída de emergência acessível mesmo se a leitura do estado falhar.
             status == null -> if (!state.working) {
@@ -151,16 +246,24 @@ fun DeviceSettingsRoute(viewModel: DeviceControlViewModel, permissions: @Composa
             }
             !status.isDeviceOwner -> NotOwner(!state.working, onRefresh)
             else -> {
-                Section(stringResource(R.string.permissions)) { permissions() }
-                Section(stringResource(R.string.protection)) {
+                AppCard {
+                    CardTitle(stringResource(R.string.permissions), R.drawable.ic_settings)
+                    permissions()
+                }
+                AppCard {
+                    CardTitle(stringResource(R.string.protection), R.drawable.ic_shield)
                     Text(stringResource(R.string.owner_active))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.block_uninstall), Modifier.weight(1f))
-                        Switch(
-                            checked = status.uninstallBlocked,
-                            onCheckedChange = viewModel::setUninstallBlocked,
+                    Row(
+                        Modifier.toggleable(
+                            value = status.uninstallBlocked,
                             enabled = !state.working,
-                        )
+                            role = Role.Switch,
+                            onValueChange = viewModel::setUninstallBlocked,
+                        ).minimumInteractiveComponentSize(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(stringResource(R.string.block_uninstall), Modifier.weight(1f))
+                        Switch(checked = status.uninstallBlocked, onCheckedChange = null, enabled = !state.working)
                     }
                 }
                 RemoveControl(!state.working, viewModel::askRemoval)
@@ -180,16 +283,9 @@ fun DeviceControlDialogs(viewModel: DeviceControlViewModel) {
 }
 
 @Composable
-private fun Section(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        content()
-    }
-}
-
-@Composable
 private fun RemoveControl(enabled: Boolean, onAskRemoval: () -> Unit) {
-    Section(stringResource(R.string.remove_control)) {
+    AppCard {
+        CardTitle(stringResource(R.string.remove_control))
         Text(stringResource(R.string.remove_control_text))
         OutlinedButton(onAskRemoval, enabled = enabled) { Text(stringResource(R.string.remove_control)) }
     }
@@ -197,28 +293,18 @@ private fun RemoveControl(enabled: Boolean, onAskRemoval: () -> Unit) {
 
 @Composable
 private fun StatusUnavailable(onRefresh: () -> Unit) {
-    Section(stringResource(R.string.status_unavailable), Modifier.padding(16.dp)) {
+    AppCard {
+        CardTitle(stringResource(R.string.status_unavailable))
         Button(onRefresh) { Text(stringResource(R.string.check_again)) }
     }
 }
 
 @Composable
 private fun NotOwner(enabled: Boolean, onRefresh: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    AppCard {
         Text(stringResource(R.string.owner_inactive), style = MaterialTheme.typography.titleMedium)
         SelectionContainer { Text(SET_OWNER_COMMAND, fontFamily = FontFamily.Monospace) }
         Button(onClick = onRefresh, enabled = enabled) { Text(stringResource(R.string.check_again)) }
-    }
-}
-
-@Composable
-private fun AppRow(app: ControlledApp, modifier: Modifier, controls: @Composable () -> Unit) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        AppIcon(app.packageName)
-        Column(Modifier.weight(1f)) {
-            Text(app.label, style = MaterialTheme.typography.titleMedium)
-            controls()
-        }
     }
 }
 

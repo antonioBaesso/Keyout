@@ -6,7 +6,9 @@ import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -19,11 +21,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.antoniobaesso.keyout.R
+import br.com.antoniobaesso.keyout.core.ui.Tag
 
 /** Situação das permissões que o monitoramento usa, com atalho para as telas do Android. */
 @Composable
@@ -74,13 +79,15 @@ private fun PermissionRow(title: String, text: String, granted: Boolean, onOpen:
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             Text(text, style = MaterialTheme.typography.bodyMedium)
-            Text(
+            Spacer(Modifier.height(4.dp))
+            Tag(
                 stringResource(if (granted) R.string.granted else R.string.not_granted),
-                style = MaterialTheme.typography.labelLarge,
-                color = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                if (granted) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.errorContainer,
+                if (granted) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onErrorContainer,
             )
         }
-        OutlinedButton(onOpen) { Text(stringResource(if (granted) R.string.open else R.string.allow)) }
+        val action = stringResource(if (granted) R.string.open else R.string.allow)
+        OutlinedButton(onOpen) { Text(action, Modifier.semantics { contentDescription = "$action: $title" }) }
     }
 }
 

@@ -18,14 +18,21 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.antoniobaesso.keyout.core.ui.BrandBar
 import br.com.antoniobaesso.keyout.core.ui.EnterAnimation
+import br.com.antoniobaesso.keyout.feature.devicecontrol.ui.AppLimits
 import br.com.antoniobaesso.keyout.feature.devicecontrol.ui.DeviceAppsRoute
 import br.com.antoniobaesso.keyout.feature.devicecontrol.ui.DeviceControlDialogs
 import br.com.antoniobaesso.keyout.feature.devicecontrol.ui.DeviceControlViewModel
 import br.com.antoniobaesso.keyout.feature.devicecontrol.ui.DeviceSettingsRoute
 import br.com.antoniobaesso.keyout.feature.history.ui.HistoryRoute
+import br.com.antoniobaesso.keyout.feature.history.ui.HistoryViewModel
+import br.com.antoniobaesso.keyout.feature.history.ui.TodayCard
 import br.com.antoniobaesso.keyout.feature.limits.ui.LimitControls
-import br.com.antoniobaesso.keyout.feature.limits.ui.LimitsHeader
+import br.com.antoniobaesso.keyout.feature.limits.ui.LimitEditor
+import br.com.antoniobaesso.keyout.feature.limits.ui.LimitSummary
+import br.com.antoniobaesso.keyout.feature.limits.ui.LimitsNotice
 import br.com.antoniobaesso.keyout.feature.limits.ui.LimitsViewModel
 import br.com.antoniobaesso.keyout.feature.limits.ui.PermissionSettings
 
@@ -48,6 +55,8 @@ fun KeyoutTabs(
 ) {
     val device: DeviceControlViewModel = hiltViewModel()
     val limits: LimitsViewModel = hiltViewModel()
+    val history: HistoryViewModel = hiltViewModel()
+    val times = limits.state.collectAsStateWithLifecycle().value.status
     val refresh = {
         device.refresh()
         limits.refresh()
@@ -59,6 +68,7 @@ fun KeyoutTabs(
     }
     val saved = rememberSaveableStateHolder()
     Scaffold(
+        topBar = { BrandBar() },
         bottomBar = {
             NavigationBar {
                 KeyoutTab.entries.forEach {
@@ -78,12 +88,17 @@ fun KeyoutTabs(
                     when (tab) {
                         KeyoutTab.Apps -> DeviceAppsRoute(
                             viewModel = device,
-                            header = { LimitsHeader(limits, beforeSettings, onChanged = device::refresh) },
+                            limits = AppLimits(times.apps.keys, times.blocked),
+                            summary = { limited, suspended ->
+                                TodayCard(history, limited, suspended) { onTab(KeyoutTab.Calendar) }
+                            },
+                            notice = { LimitsNotice(limits, beforeSettings) },
+                            appStatus = { app -> LimitSummary(times.apps[app.packageName], app.suspended) },
                             appControls = { app, manualBlock -> LimitControls(app.packageName, limits, manualBlock) },
                             onRefresh = refresh,
                             onOpenSettings = { onTab(KeyoutTab.Settings) },
                         )
-                        KeyoutTab.Calendar -> HistoryRoute()
+                        KeyoutTab.Calendar -> HistoryRoute(history)
                         KeyoutTab.Settings -> DeviceSettingsRoute(
                             viewModel = device,
                             permissions = { PermissionSettings(limits, beforeSettings) },
@@ -94,5 +109,6 @@ fun KeyoutTabs(
             }
         }
     }
+    LimitEditor(limits, onChanged = device::refresh)
     DeviceControlDialogs(device)
 }

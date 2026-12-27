@@ -1,0 +1,18 @@
+# Interface
+
+Referências visuais em `rag/docs/UI/` (apps, calendário e configurações). São de uma demonstração: o selo
+"DEMONSTRAÇÃO" e os textos de simulação não entram no app.
+
+## Onde fica cada funcionalidade
+- **Apps:** uso de hoje, total de apps com limite e suspensos, pesquisa, filtros (todos, com limite, suspensos)
+  e um cartão por app, em lista vertical e não em grade. A pesquisa e os filtros ficam presos ao rolar.
+- **Calendário:** mês, gráfico do tempo por dia e apps do dia escolhido, um cartão abaixo do outro.
+- **Configurações:** permissões, proteção e remoção do controle.
+- **Senha e tela de bloqueio:** mesmas cores e fonte. A de bloqueio não tem a barra da marca, para os botões
+  caberem acima do teclado.
+
+## Padrões
+- Cores e fonte em `core/ui/KeyoutTheme.kt`, com tema claro e escuro. Cartões, etiquetas e títulos em
+  `core/ui/Components.kt`.
+- Fonte Manrope embutida (licença OFL em `assets/licenses`), porque o app não usa rede.
+- "Suspensos" soma os suspensos manualmente e os bloqueados por tempo.

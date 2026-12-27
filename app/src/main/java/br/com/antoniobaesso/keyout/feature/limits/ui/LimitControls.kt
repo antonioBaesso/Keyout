@@ -18,21 +18,27 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.antoniobaesso.keyout.R
+import br.com.antoniobaesso.keyout.core.ui.AppCard
 import br.com.antoniobaesso.keyout.core.ui.MinutesPicker
+import br.com.antoniobaesso.keyout.core.ui.UsageBar
 import br.com.antoniobaesso.keyout.core.ui.appName
 import br.com.antoniobaesso.keyout.feature.limits.domain.AppTime
 import br.com.antoniobaesso.keyout.feature.limits.domain.LimitEnforcer
 
 private val LIMIT_OPTIONS = listOf(15, 30, 60, 120)
 
-/** Aviso de permissão e editor. Fica acima da lista de apps, fora da rolagem. */
+/** Avisos sobre os limites, acima da lista de apps. */
 @Composable
-fun LimitsHeader(viewModel: LimitsViewModel, beforeSettings: () -> Unit, onChanged: () -> Unit) {
+fun LimitsNotice(viewModel: LimitsViewModel, beforeSettings: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (state.status.active && !state.status.hasUsageAccess) UsageAccessNotice(beforeSettings)
-        if (state.failed) Text(stringResource(R.string.message_failed), color = MaterialTheme.colorScheme.error)
-    }
+    if (state.status.active && !state.status.hasUsageAccess) UsageAccessNotice(beforeSettings)
+    if (state.failed) Text(stringResource(R.string.message_failed), color = MaterialTheme.colorScheme.error)
+}
+
+/** Editor do limite. Fica fora da lista, para não sumir com a rolagem. */
+@Composable
+fun LimitEditor(viewModel: LimitsViewModel, onChanged: () -> Unit) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
     state.editing?.let { packageName ->
         LimitDialog(
             packageName = packageName,
@@ -45,42 +51,62 @@ fun LimitsHeader(viewModel: LimitsViewModel, beforeSettings: () -> Unit, onChang
     }
 }
 
-/** Situação e botões de um app da lista. [manualBlock] só aparece sem limite: com limite, quem bloqueia é ele. */
+/** Situação de um app em uma linha. */
+@Composable
+fun LimitSummary(app: AppTime?, suspended: Boolean) {
+    Text(
+        when {
+            app != null -> stringResource(
+                if (app.blocked) R.string.limit_blocked else R.string.limit_used,
+                (app.usedMs / 60_000).toInt(),
+                (app.allowedMs / 60_000).toInt(),
+            )
+            suspended -> stringResource(R.string.suspended_by_hand)
+            else -> stringResource(R.string.no_limit)
+        },
+        style = MaterialTheme.typography.bodyMedium,
+        color = if (app?.blocked == true || (app == null && suspended)) {
+            MaterialTheme.colorScheme.error
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+    )
+}
+
+/** Progresso e botões de um app. [manualBlock] só aparece sem limite: com limite, quem bloqueia é ele. */
 @Composable
 fun LimitControls(packageName: String, viewModel: LimitsViewModel, manualBlock: @Composable () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val app = state.status.apps[packageName]
-    Column {
-        Text(summary(app), style = MaterialTheme.typography.bodySmall)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                onClick = { viewModel.edit(packageName) },
-                // Sem acesso ao uso ainda é preciso poder remover um limite existente.
-                enabled = !state.working && (app != null || state.status.hasUsageAccess),
-            ) { Text(stringResource(if (app == null) R.string.set_limit else R.string.change_limit)) }
-            if (app == null) manualBlock()
-        }
+    if (app != null) {
+        UsageBar(
+            app.usedMs,
+            app.allowedMs,
+            color = if (app.blocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+        )
     }
-}
-
-@Composable
-private fun summary(app: AppTime?): String {
-    if (app == null) return stringResource(R.string.no_limit)
-    val used = (app.usedMs / 60_000).toInt()
-    val allowed = (app.allowedMs / 60_000).toInt()
-    return stringResource(if (app.blocked) R.string.limit_blocked else R.string.limit_used, used, allowed)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(
+            onClick = { viewModel.edit(packageName) },
+            // Sem acesso ao uso ainda é preciso poder remover um limite existente.
+            enabled = !state.working && (app != null || state.status.hasUsageAccess),
+        ) { Text(stringResource(if (app == null) R.string.set_limit else R.string.change_limit)) }
+        if (app == null) manualBlock()
+    }
 }
 
 @Composable
 private fun UsageAccessNotice(beforeSettings: () -> Unit) {
     val context = LocalContext.current
-    Text(stringResource(R.string.usage_access_text))
-    Button(
-        onClick = {
-            beforeSettings()
-            context.openUsageAccess()
-        },
-    ) { Text(stringResource(R.string.usage_access_action)) }
+    AppCard {
+        Text(stringResource(R.string.usage_access_text))
+        Button(
+            onClick = {
+                beforeSettings()
+                context.openUsageAccess()
+            },
+        ) { Text(stringResource(R.string.usage_access_action)) }
+    }
 }
 
 @Composable
