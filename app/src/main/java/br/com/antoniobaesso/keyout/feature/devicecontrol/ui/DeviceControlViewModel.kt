@@ -19,6 +19,9 @@ sealed interface DeviceControlMessage {
     data class Refused(val app: String) : DeviceControlMessage
     data class ExitBlocked(val packages: Set<String>) : DeviceControlMessage
     data object ExitUninstallBlocked : DeviceControlMessage
+    data object UninstallNotConfirmed : DeviceControlMessage
+    data object WrongPassword : DeviceControlMessage
+    data class Wait(val remainingMs: Long) : DeviceControlMessage
     data object Failed : DeviceControlMessage
     data object Removed : DeviceControlMessage
 }
@@ -47,19 +50,21 @@ class DeviceControlViewModel @Inject constructor(
 
     fun setUninstallBlocked(blocked: Boolean) = run {
         controller.setUninstallBlocked(blocked)
-        null
+        if (controller.isUninstallBlocked() == blocked) null else DeviceControlMessage.UninstallNotConfirmed
     }
 
     fun askRemoval() = _state.update { it.copy(confirmingRemoval = true) }
 
     fun cancelRemoval() = _state.update { it.copy(confirmingRemoval = false) }
 
-    fun confirmRemoval() {
+    fun confirmRemoval(password: String) {
         if (!_state.value.confirmingRemoval || _state.value.working) return
         cancelRemoval()
         run {
-            when (val result = removeDeviceControl()) {
+            when (val result = removeDeviceControl(password)) {
                 RemovalResult.Removed -> DeviceControlMessage.Removed
+                RemovalResult.WrongPassword -> DeviceControlMessage.WrongPassword
+                is RemovalResult.Wait -> DeviceControlMessage.Wait(result.remainingMs)
                 RemovalResult.UninstallStillBlocked -> DeviceControlMessage.ExitUninstallBlocked
                 is RemovalResult.AppsStillSuspended -> DeviceControlMessage.ExitBlocked(result.packages)
             }

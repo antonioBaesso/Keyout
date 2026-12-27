@@ -17,8 +17,10 @@ ADB=~/Android/Sdk/platform-tools/adb; S=emulator-5554; PKG=br.com.antoniobaesso.
 $ADB devices                                             # confirme o serial do emulador
 ./gradlew assembleDebug
 $ADB -s $S install -r -t app/build/outputs/apk/debug/app-debug.apk   # debug é testOnly: exige -t
-$ADB -s $S shell am start -n $PKG/.MainActivity          # a tela mostra o comando de ativação
+$ADB -s $S shell am start -n $PKG/.MainActivity          # a tela pede para criar a senha
 ```
+Crie a senha, anote o código e toque em "Já anotei": a tela mostra o comando de ativação.
+Sempre que o app voltar do segundo plano, informe a senha. As capturas de tela saem pretas.
 
 ## 2. Ativar o Device Owner
 ```bash
@@ -42,12 +44,26 @@ $ADB -s $S uninstall $PKG                                # Failure [DELETE_FAILE
 ```
 
 ## 5. Saída de emergência
-Suspenda o Chrome de novo, toque em "Remover controle" e confirme.
+Suspenda o Chrome de novo, toque em "Remover controle" e informe uma senha errada: nada muda.
+Repita com a senha certa.
 ```bash
 $ADB -s $S shell dpm list-owners                         # sem o Keyout
 $ADB -s $S shell dumpsys package $APP | grep "User 0:"   # suspended=false
 $ADB -s $S uninstall $PKG                                # Success
 ```
+
+## 6. Senha
+Refaça os passos 1 e 2 e confira:
+- girar a tela não pede a senha; sair e voltar pede;
+- cinco erros seguidos geram espera de 30 s; ela continua depois destes comandos:
+```bash
+$ADB -s $S shell am force-stop $PKG
+$ADB -s $S shell settings put global auto_time 0
+$ADB -s $S shell cmd alarm set-time $(( ($(date +%s) + 172800) * 1000 ))   # dois dias à frente
+$ADB -s $S reboot                                        # recomeça na inicialização
+$ADB -s $S shell settings put global auto_time 1
+```
+- "Esqueci a senha" aceita o código uma vez, mostra um novo e recusa o antigo.
 
 ## Se algo travar
 Plano B, só no build de debug. Ele não reativa os apps suspensos: para isso, instale e ative o

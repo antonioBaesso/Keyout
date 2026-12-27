@@ -14,6 +14,7 @@ class FakeDeviceController(
     var refuses: Set<String> = emptySet()
     var suspendedByOthers: Set<String> = emptySet()
     var ignoresUnblock = false
+    var ignoresBlock = false
     var failure: RuntimeException? = null
     var statusFailure: RuntimeException? = null
 
@@ -38,7 +39,7 @@ class FakeDeviceController(
     override suspend fun setUninstallBlocked(blocked: Boolean) {
         failure?.let { throw it }
         calls += if (blocked) "block" else "unblock"
-        if (blocked || !ignoresUnblock) this.blocked = blocked
+        if (if (blocked) !ignoresBlock else !ignoresUnblock) this.blocked = blocked
     }
 
     override suspend fun clearDeviceOwner() {

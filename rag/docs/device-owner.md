@@ -11,7 +11,7 @@ adb shell dpm set-device-owner br.com.antoniobaesso.keyout/.AdminReceiver
 ```
 
 ## Remover o Device Owner
-Caminho normal: no app, "Remover controle". Ele reativa os apps, libera a desinstalação e só então remove.
+Caminho normal: no app, "Remover controle", que pede a senha do responsável. Ele reativa os apps, libera a desinstalação e só então remove.
 
 Plano B, só no build de debug (`testOnly`):
 ```bash
@@ -24,6 +24,7 @@ e use "Remover controle". Não conte com o plano B no build de release.
 
 ## Roteiro adb dos critérios da etapa 1
 Exemplo com o Chrome. Comece com o APK instalado e sem Device Owner.
+Desde a etapa 2, o app só mostra os controles depois de criar ou informar a senha.
 ```bash
 PKG=br.com.antoniobaesso.keyout; APP=com.android.chrome
 # 1. A tela mostra o comando; depois de ativar, "Verificar novamente" mostra o Device Owner
@@ -42,3 +43,21 @@ adb shell dumpsys package $APP | grep "User 0:"          # suspended=false
 # 5. Desinstalação liberada
 adb uninstall $PKG                                       # Success
 ```
+
+## Teste instrumentado (só em emulador, com o Device Owner ativo)
+Confirma pela API que `isUninstallBlocked` responde `true` e testa a gravação da senha em arquivo
+separado. Não use `connectedDebugAndroidTest`: ele desinstala o app no final.
+```bash
+./gradlew assembleDebug assembleDebugAndroidTest
+adb install -r -t app/build/outputs/apk/debug/app-debug.apk
+adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w -r br.com.antoniobaesso.keyout.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+## Senha do responsável
+- Sem a senha e sem o código de recuperação, não há saída pelo app. No debug resta o plano B; no
+  release, nenhuma. O mesmo vale se o arquivo da senha for danificado: o app se recusa a criar outra.
+- Com o armazenamento cheio, nem a senha certa entra: toda tentativa precisa ser gravada antes.
+- A espera por tentativas erradas usa o tempo desde a inicialização, não a data e hora. Se o aparelho
+  reiniciar durante a espera, ela recomeça.
+- `FLAG_SECURE` deixa as capturas de tela pretas. Para automatizar, use `uiautomator dump`.
