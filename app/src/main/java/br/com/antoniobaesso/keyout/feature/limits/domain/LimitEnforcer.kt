@@ -16,7 +16,10 @@ data class AppTime(
     val packageName: String,
     val limit: Limit,
     val usedMs: Long,
+    /** Limite de hoje mais [extraMs]. */
     val allowedMs: Long,
+    /** Tempo de hoje além do limite: os minutos liberados com a senha e o que já tinha passado do limite. */
+    val extraMs: Long,
     val blocked: Boolean,
     /** Hoje é um dia sem limite para este app. */
     val freeToday: Boolean,
@@ -85,10 +88,17 @@ class LimitEnforcer @Inject constructor(
     /** Espera até [ms], ou menos se um limite mudar ou o controle for removido. */
     suspend fun awaitNext(ms: Long) = lock.awaitChange(ms)
 
+    /**
+     * Com null, remove o limite. Se o tempo de hoje mudar, ele passa a ser o total do dia: o tempo extra já
+     * liberado é descartado.
+     */
     suspend fun setLimit(packageName: String, limit: Limit?) {
         lock.withLock {
             check(controller.mode() != ControlMode.Off) { "A proteção está desligada" }
-            store.setLimit(packageName, limit)
+            val today = clock.dayOf(clock.wallMs())
+            val before = store.limits()[packageName]?.minutes?.get(today.weekday)
+            val changesToday = limit?.minutes?.get(today.weekday) != before
+            store.setLimit(packageName, limit, dropExtraOn = today.name.takeIf { changesToday })
             if (limit == null) controller.setSuspended(setOf(packageName), false)
             evaluate(saveNow = false)
         }
@@ -135,12 +145,13 @@ class LimitEnforcer @Inject constructor(
         val times = limits.mapValues { (name, limit) ->
             val usedMs = used[name] ?: 0
             val minutes = limit.minutes[day.weekday]
-            val allowedMs = (minutes ?: 0) * MINUTE_MS + (extra[name] ?: 0)
+            val extraMs = extra[name] ?: 0
+            val allowedMs = (minutes ?: 0) * MINUTE_MS + extraMs
             // Sem acesso ao uso não há como medir. Liberar premiaria quem desligasse a permissão. Na proteção
             // básica não adianta: sem ele, também não há como saber qual app cobrir.
             val blind = !hasAccess && mode == ControlMode.DeviceOwner
             val free = minutes == null
-            AppTime(name, limit, usedMs, allowedMs, blocked = !free && (blind || usedMs >= allowedMs), free)
+            AppTime(name, limit, usedMs, allowedMs, extraMs, blocked = !free && (blind || usedMs >= allowedMs), free)
         }
         val exhausted = times.filterValues { it.blocked }.keys
         val toBlock = exhausted - suspended

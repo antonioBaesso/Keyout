@@ -10,6 +10,8 @@
   caberem acima do teclado.
 
 ## Padrões
+- Textos: inglês em `values/strings.xml`, o padrão, e português em `values-pt/strings.xml`. Todo texto novo entra nos
+  dois. No Android 13 ou superior, o idioma do Keyout pode ser escolhido nas configurações do aparelho.
 - Cartão de app com limite: laranja-claro dentro do limite e vermelho-claro quando o tempo acaba. A cor surge aos
   poucos no topo e se desfaz até a base (`AppCard(tint)`, tons em `LimitTints`).
 - O verde-limão `#DDFB7F` (`HeroColors.action`) marca o corpo do cadeado (a argola é branca), "Ver histórico" e a borda da pesquisa em uso.

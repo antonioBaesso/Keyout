@@ -20,6 +20,8 @@
     tela de senha sempre que for aberto, inclusive depois de reiniciar. Desativar pede a senha e desliga tudo.
 14. A proteção básica avisa na tela o que não impede e quais permissões faltam. Ela nunca volta sozinha depois de o
     Device Owner ser removido.
+15. O cartão mostra quanto do total de hoje é tempo extra. Mudar o tempo de hoje descarta esse extra: o novo valor é o
+    total do dia. Mudar só outros dias não mexe nele.
 
 ## Como funciona
 - `MonitorService` (serviço em primeiro plano, tipo `systemExempted`, permitido ao Device Owner) chama

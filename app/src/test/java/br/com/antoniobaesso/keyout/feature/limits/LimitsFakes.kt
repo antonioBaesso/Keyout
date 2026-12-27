@@ -35,8 +35,9 @@ class FakeLimitsStore : LimitsStore {
         return limits.toMap()
     }
 
-    override suspend fun setLimit(packageName: String, limit: Limit?) {
+    override suspend fun setLimit(packageName: String, limit: Limit?, dropExtraOn: String?) {
         if (limit == null) limits -= packageName else limits[packageName] = limit
+        if (dropExtraOn != null) extra[dropExtraOn]?.remove(packageName)
     }
 
     override suspend fun extraMs(day: String): Map<String, Long> = extra[day].orEmpty().toMap()

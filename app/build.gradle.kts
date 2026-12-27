@@ -11,6 +11,12 @@ android {
         version = release(37) { minorApiLevel = 1 }
     }
 
+    androidResources {
+        // Escolha do idioma do app nas configurações do Android 13+. O filtro tira os idiomas que só as bibliotecas têm.
+        generateLocaleConfig = true
+        localeFilters += listOf("en", "pt")
+    }
+
     defaultConfig {
         applicationId = "br.com.antoniobaesso.keyout"
         minSdk = 30

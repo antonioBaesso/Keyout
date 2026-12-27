@@ -67,7 +67,7 @@
             tools:ignore="ForegroundServicePermission">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Controle parental: mede o tempo de uso e cobre com a tela de senha os apps que esgotaram o limite" />
+                android:value="Parental control: measures app usage time and covers apps that ran out of time with a password screen" />
         </service>
 
         <receiver

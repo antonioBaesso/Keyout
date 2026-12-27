@@ -1,140 +1,156 @@
 <div align="center">
 
-<img src="docs/images/icone.png" width="112" alt="Ícone do Keyout: um cadeado com uma chave">
+<img src="docs/images/icone.png" width="112" alt="Keyout icon: a padlock with a key">
 
 # Keyout
 
-**Controle parental para Android que funciona 100% no aparelho: sem conta, sem servidor e sem internet.**
+**English** · [Português](README.pt-BR.md)
+
+**Parental control for Android that runs 100% on the device: no account, no server, no internet.**
 
 [![CI](https://github.com/antonioBaesso/Keyout/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/antonioBaesso/Keyout/actions/workflows/ci.yml)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?logo=kotlin&logoColor=white)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)
 ![Android](https://img.shields.io/badge/Android-11%2B-3DDC84?logo=android&logoColor=white)
 
-[Funcionalidades](#funcionalidades) · [Com ou sem Device Owner](#com-ou-sem-device-owner) · [Tecnologias](#tecnologias) · [Arquitetura](#arquitetura) · [Como executar](#como-executar) · [Desenvolvimento com IA](#desenvolvimento-com-ia)
+[Features](#features) · [Screens](#screens) · [With or without Device Owner](#with-or-without-device-owner) · [Tech stack](#tech-stack) · [Architecture](#architecture) · [Getting started](#getting-started) · [Built with AI](#built-with-ai)
 
 </div>
 
 <p align="center">
-  <img src="docs/images/apps.webp" width="19%" alt="Lista de apps com o resumo do uso de hoje">
-  <img src="docs/images/limites.webp" width="19%" alt="Apps que esgotaram o limite do dia">
-  <img src="docs/images/calendario.webp" width="19%" alt="Calendário e gráfico com o tempo de tela de cada dia">
-  <img src="docs/images/historico.webp" width="19%" alt="Tempo de uso de cada app no dia escolhido">
-  <img src="docs/images/bloqueio.webp" width="19%" alt="Tela que pede a senha do responsável quando o tempo de um app acaba">
+  <img src="docs/images/en/blocking.gif" width="320" alt="YouTube runs out of time, Keyout covers the video with the password screen, and the parent password allows 15 more minutes">
 </p>
+<p align="center"><sub>YouTube runs out of time, and the parent password allows 15 more minutes. Recorded on the emulator with basic protection, slightly sped up.</sub></p>
 
-## Sobre o projeto
+## About
 
-O responsável define quanto tempo cada app pode ser usado por dia. Quando o tempo acaba, o Keyout bloqueia o app
-até a meia-noite, e só a senha do responsável libera mais minutos.
+A parent sets how long each app can be used per day. When time runs out, Keyout blocks the app until midnight, and
+only the parent password allows more minutes.
 
-Há dois modos de proteção: a **básica**, que funciona em qualquer celular compatível, e a **completa**, que usa o
-Device Owner, a API oficial do Android para aparelhos gerenciados. Nenhuma delas usa o serviço de acessibilidade.
+There are two protection modes: **basic**, which works on any compatible phone, and **full**, which uses Device Owner,
+Android's official API for managed devices. Neither uses the accessibility service.
 
-## Funcionalidades
+## Features
 
-- **Limite por app e por dia da semana.** Por exemplo: 2 h na segunda e na quarta, 1 h na terça e na quinta, 3 h na
-  sexta e livre no fim de semana.
-- **Bloqueio automático** quando o tempo acaba, mantido depois de reiniciar o aparelho.
-- **Mais tempo com a senha:** o responsável escolhe quantos minutos liberar, válidos só naquele dia.
-- **Histórico de uso** em calendário, com gráfico do mês e o tempo de cada app no dia escolhido.
-- **Pesquisa e filtros** na lista de apps, com o resumo do uso de hoje.
-- **Suspensão manual** de um app, mesmo sem limite de tempo.
-- **Dois modos de proteção,** com ou sem Device Owner.
-- **Proteção contra burlas:** senhas erradas seguidas aumentam a espera e, na proteção completa, a data e a hora ficam
-  travadas enquanto houver limites.
-- **Saída segura:** o responsável desativa a proteção pelo app, com a senha, e todas as restrições são desfeitas.
-- **Tema claro e escuro.**
+- **Limits per app and per day of the week.** For example: 2 h on Monday and Wednesday, 1 h on Tuesday and Thursday,
+  3 h on Friday, and free on weekends.
+- **Automatic blocking** when time runs out, which persists after a reboot.
+- **More time with the password:** the parent chooses how many minutes to allow, for that day only.
+- **Usage history** in a calendar, with a monthly chart and the time spent on each app on the selected day.
+- **Search and filters** in the app list, with a summary of today's usage.
+- **Manual suspension** of any app, even without a time limit.
+- **Two protection modes,** with or without Device Owner.
+- **Tamper resistance:** repeated wrong passwords increase the wait and, in full protection, date and time stay locked
+  while any limit exists.
+- **Safe exit:** the parent turns protection off in the app, with the password, and every restriction is undone.
+- **Light and dark themes.**
+- **English and Portuguese,** following the device language.
+
+## Screens
+
+Screenshots of the app on the emulator, with sample data.
+
+### Light
 
 <p align="center">
-  <img src="docs/images/senha.webp" width="24%" alt="Tela que pede a senha para abrir o Keyout">
-  <img src="docs/images/apps-escuro.webp" width="24%" alt="Lista de apps com o resumo do uso de hoje, no tema escuro">
-  <img src="docs/images/limites-escuro.webp" width="24%" alt="Apps que esgotaram o limite do dia, no tema escuro">
-  <img src="docs/images/calendario-escuro.webp" width="24%" alt="Calendário e gráfico com o tempo de tela de cada dia, no tema escuro">
+  <img src="docs/images/en/lock-light.webp" width="24%" alt="Password screen that opens Keyout">
+  <img src="docs/images/en/apps-light.webp" width="24%" alt="App list with today’s usage summary">
+  <img src="docs/images/en/limits-light.webp" width="24%" alt="Apps with a limit, one of them out of time">
+  <img src="docs/images/en/schedule-light.webp" width="24%" alt="Editor with a different time for each day of the week">
 </p>
 <p align="center">
-  <img src="docs/images/historico-escuro.webp" width="24%" alt="Tempo de uso de cada app no dia escolhido, no tema escuro">
-  <img src="docs/images/configuracoes-escuro.webp" width="24%" alt="Configurações com as permissões e a proteção em uso, no tema escuro">
-  <img src="docs/images/bloqueio-escuro.webp" width="24%" alt="Tela que pede a senha do responsável quando o tempo de um app acaba, no tema escuro">
-  <img src="docs/images/senha-escuro.webp" width="24%" alt="Tela que pede a senha para abrir o Keyout, no tema escuro">
+  <img src="docs/images/en/calendar-light.webp" width="24%" alt="Calendar and chart with the screen time of each day">
+  <img src="docs/images/en/history-light.webp" width="24%" alt="Time spent on each app on the selected day">
+  <img src="docs/images/en/settings-light.webp" width="24%" alt="Settings with the permissions and the protection in use">
+  <img src="docs/images/en/blocked-light.webp" width="24%" alt="Screen asking for the parent password when an app runs out of time">
 </p>
-<p align="center"><sub>Capturas do app nos temas claro e escuro.</sub></p>
 
-## Com ou sem Device Owner
+### Dark
 
-<img src="docs/images/configuracoes.webp" width="27%" align="right" alt="Configurações com as permissões e a proteção em uso">
+<p align="center">
+  <img src="docs/images/en/lock-dark.webp" width="24%" alt="Password screen that opens Keyout (dark theme)">
+  <img src="docs/images/en/apps-dark.webp" width="24%" alt="App list with today’s usage summary (dark theme)">
+  <img src="docs/images/en/limits-dark.webp" width="24%" alt="Apps with a limit, one of them out of time (dark theme)">
+  <img src="docs/images/en/schedule-dark.webp" width="24%" alt="Editor with a different time for each day of the week (dark theme)">
+</p>
+<p align="center">
+  <img src="docs/images/en/calendar-dark.webp" width="24%" alt="Calendar and chart with the screen time of each day (dark theme)">
+  <img src="docs/images/en/history-dark.webp" width="24%" alt="Time spent on each app on the selected day (dark theme)">
+  <img src="docs/images/en/settings-dark.webp" width="24%" alt="Settings with the permissions and the protection in use (dark theme)">
+  <img src="docs/images/en/blocked-dark.webp" width="24%" alt="Screen asking for the parent password when an app runs out of time (dark theme)">
+</p>
 
-O modo é escolhido em **Configurações**, dentro do app.
+## With or without Device Owner
 
-| | Básica (sem Device Owner) | Completa (com Device Owner) |
+The mode is chosen in **Settings**, inside the app.
+
+| | Basic (without Device Owner) | Full (with Device Owner) |
 |---|---|---|
-| Limites por dia da semana e histórico | ✅ | ✅ |
-| Mais tempo com a senha | ✅ | ✅ |
-| Como bloqueia | O Keyout cobre o app com a tela de senha | O Android suspende o app |
-| Continua depois de reiniciar | ✅ | ✅ |
-| Impede desinstalar o Keyout | ❌ | ✅ |
-| Impede forçar a parada do Keyout | ❌ | ✅ |
-| Trava a data e a hora | ❌ | ✅ |
-| Se o acesso ao uso for desligado | Nada é bloqueado | Os apps com limite ficam bloqueados |
-| Ativação | Pelo app, com duas permissões | Por `adb`, em um aparelho sem contas |
+| Limits per day of the week and history | ✅ | ✅ |
+| More time with the password | ✅ | ✅ |
+| How it blocks | Keyout covers the app with the password screen | Android suspends the app |
+| Persists after a reboot | ✅ | ✅ |
+| Prevents uninstalling Keyout | ❌ | ✅ |
+| Prevents force-stopping Keyout | ❌ | ✅ |
+| Locks date and time | ❌ | ✅ |
+| If usage access is turned off | Nothing is blocked | Apps with a limit stay blocked |
+| Activation | In the app, with two permissions | Through `adb`, on a device with no accounts |
 
-- **Básica:** para controlar o próprio uso ou testar o app no seu celular. Quem conhece o Android consegue desligá-la.
-- **Completa:** para um aparelho só da criança, em que a proteção precisa resistir a tentativas de burlar.
+- **Basic:** to manage your own usage or try the app on your phone. Someone who knows Android can turn it off.
+- **Full:** for a device used only by the child, where protection must resist attempts to bypass it.
 
-<br clear="right">
+## Tech stack
 
-## Tecnologias
-
-| Área | Tecnologia |
+| Area | Technology |
 |---|---|
-| Linguagem | Kotlin, Coroutines e Flow |
-| Interface | Jetpack Compose e Material 3 |
-| Arquitetura | MVVM com camadas `ui`, `domain` e `data` |
-| Injeção de dependência | Hilt |
-| Banco de dados | Room, com migrações e esquemas versionados |
-| APIs do Android | `DevicePolicyManager`, `UsageStatsManager` e serviço em primeiro plano |
-| Segurança | PBKDF2 com salt aleatório para a senha |
-| Testes | JUnit, `kotlinx-coroutines-test` e testes instrumentados |
-| Qualidade | GitHub Actions, Android Lint e verificação automática da arquitetura |
+| Language | Kotlin, Coroutines and Flow |
+| UI | Jetpack Compose and Material 3 |
+| Architecture | MVVM with `ui`, `domain` and `data` layers |
+| Dependency injection | Hilt |
+| Database | Room, with migrations and versioned schemas |
+| Android APIs | `DevicePolicyManager`, `UsageStatsManager` and a foreground service |
+| Security | PBKDF2 with a random salt for the password |
+| Testing | JUnit, `kotlinx-coroutines-test` and instrumented tests |
+| Quality | GitHub Actions, Android Lint and an automated architecture check |
 
-## Arquitetura
+## Architecture
 
 ```mermaid
 flowchart LR
-    ui["ui<br/>Compose + ViewModel"] --> domain["domain<br/>regras em Kotlin puro"]
-    data["data<br/>Room + APIs do Android"] --> domain
+    ui["ui<br/>Compose + ViewModel"] --> domain["domain<br/>rules in pure Kotlin"]
+    data["data<br/>Room + Android APIs"] --> domain
 ```
 
-As regras ficam em `domain`, sem dependência do Android, e são testadas sem emulador. O script
-[`check_arch.py`](harness/check_arch.py) reprova qualquer import que quebre essa separação.
+The rules live in `domain`, with no Android dependency, and are tested without an emulator. The
+[`check_arch.py`](harness/check_arch.py) script rejects any import that breaks this separation.
 
 ```text
 app/src/main/java/br/com/antoniobaesso/keyout/
-├── core/ui              tema e componentes compartilhados
-├── di                   módulos do Hilt
+├── core/ui              theme and shared components
+├── di                   Hilt modules
 └── feature
-    ├── devicecontrol    modos de proteção e suspensão de apps
-    ├── guardian         senha do responsável
-    ├── history          calendário e gráficos
-    └── limits           medição, limites e bloqueio
+    ├── devicecontrol    protection modes and app suspension
+    ├── guardian         parent password
+    ├── history          calendar and charts
+    └── limits           measuring, limits and blocking
 ```
 
-### Decisões técnicas
+### Technical decisions
 
-- **O uso vem dos eventos do sistema**, e não de um cronômetro. Se o serviço parar, a contagem recupera o que
-  foi usado nesse intervalo.
-- **A conferência se adapta ao tempo restante** e só roda com a tela ligada, para poupar bateria.
-- **A saída de emergência veio antes das restrições:** toda política aplicada é desfeita ao remover o controle.
-- **As mesmas regras nos dois modos:** só a forma de bloquear muda, atrás de uma interface em `domain`.
-- **Sem permissão de internet:** o histórico de uso não sai do aparelho.
+- **Usage comes from system events**, not from a stopwatch. If the service stops, the count recovers what was used in
+  the meantime.
+- **Checks adapt to the remaining time** and only run while the screen is on, to save battery.
+- **The emergency exit came before the restrictions:** every applied policy is undone when control is removed.
+- **Same rules in both modes:** only the way of blocking changes, behind an interface in `domain`.
+- **No internet permission:** the usage history never leaves the device.
 
-Mais detalhes em [limites de uso](rag/docs/limites.md), [Device Owner](rag/docs/device-owner.md) e
+More details, in Portuguese: [usage limits](rag/docs/limites.md), [Device Owner](rag/docs/device-owner.md) and
 [interface](rag/docs/interface.md).
 
-## Como executar
+## Getting started
 
-**Requisitos:** Android Studio compatível com o Android Gradle Plugin 9.5, Android SDK 37.1 e um celular ou emulador
-com Android 11 (API 30) ou superior. No celular, ative a depuração USB.
+**Requirements:** an Android Studio version compatible with Android Gradle Plugin 9.5, Android SDK 37.1, and a phone or
+emulator running Android 11 (API 30) or higher. On a phone, turn on USB debugging.
 
 ```bash
 git clone https://github.com/antonioBaesso/Keyout.git
@@ -143,62 +159,62 @@ cd Keyout
 adb install -t app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Abra o app, crie a senha e anote o código de recuperação. Depois, escolha a proteção:
+Open the app, create the password and write down the recovery code. Then choose the protection:
 
-### Proteção básica
+### Basic protection
 
-1. Em **Configurações**, toque em **Ativar proteção básica**.
-2. Permita o **acesso ao uso** e a opção **sobrepor a outros apps**.
-3. Na aba **Apps**, defina o tempo de cada app.
+1. In **Settings**, tap **Turn on basic protection**.
+2. Allow **usage access** and **display over other apps**.
+3. In the **Apps** tab, set the time for each app.
 
-Para desligar, use **Desativar proteção**, no fim de **Configurações**.
+To turn it off, use **Turn off protection**, at the bottom of **Settings**.
 
-### Proteção completa
+### Full protection
 
 > [!WARNING]
-> O Device Owner dá ao app controle sobre o aparelho e só foi testado em emulador. Não use no seu celular principal.
+> Device Owner gives the app control over the device and has only been tested on an emulator. Don't use it on your main
+> phone.
 
-O aparelho não pode ter nenhuma conta adicionada no momento da ativação.
+The device can't have any account added when you activate it.
 
 ```bash
 adb shell dpm set-device-owner br.com.antoniobaesso.keyout/.AdminReceiver
 ```
 
-Depois, permita o **acesso ao uso** em **Configurações**. O passo a passo, incluindo como remover o controle, está em
-[device-owner.md](rag/docs/device-owner.md).
+Then allow **usage access** in **Settings**. The full walkthrough, including how to remove control, is in
+[device-owner.md](rag/docs/device-owner.md) (in Portuguese).
 
-### Testes
+### Tests
 
 ```bash
-./harness/verify.sh    # arquitetura, lint, testes e build
+./harness/verify.sh    # architecture, lint, tests and build
 ```
 
-Os testes instrumentados rodam só em emulador, como descrito em
+Instrumented tests run only on an emulator, as described in
 [device-owner.md](rag/docs/device-owner.md#teste-instrumentado-só-em-emulador-com-o-device-owner-ativo).
 
-## Desenvolvimento com IA
+## Built with AI
 
-O Keyout foi desenvolvido com o [Claude Code](https://claude.com/claude-code), em um processo com verificações
-automáticas:
+Keyout was developed with [Claude Code](https://claude.com/claude-code), in a process with automated checks:
 
-- **Documentação consultável:** um servidor MCP local ([`rag.py`](rag/rag.py)) busca nas especificações do projeto
-  antes de escrever código.
-- **Portão de qualidade:** a tarefa só termina quando arquitetura, lint, testes e build passam.
-- **Proteções:** *hooks* bloqueiam ações arriscadas, como apagar testes ou usar `adb` fora do emulador.
-- **Revisão dedicada:** um [agente revisor](.claude/agents/revisor-arquitetura.md) procura falhas de arquitetura e de
-  segurança.
+- **Searchable documentation:** a local MCP server ([`rag.py`](rag/rag.py)) searches the project specs before any code
+  is written.
+- **Quality gate:** a task is only done when architecture, lint, tests and build pass.
+- **Guardrails:** hooks block risky actions, such as deleting tests or using `adb` outside the emulator.
+- **Dedicated review:** a [reviewer agent](.claude/agents/revisor-arquitetura.md) looks for architecture and security
+  flaws.
 
-As regras do processo estão em [CLAUDE.md](CLAUDE.md).
+The process rules are in [CLAUDE.md](CLAUDE.md) (in Portuguese).
 
-## Situação do projeto
+## Project status
 
-Funcional e testado em emulador. Próximos passos: testes em aparelhos físicos de diferentes fabricantes e revisão de
-acessibilidade com o TalkBack.
+Working and tested on an emulator. Next steps: testing on physical devices from different manufacturers and an
+accessibility review with TalkBack.
 
-## Contribuir
+## Contributing
 
-Sugestões e pull requests são bem-vindos. Veja [CONTRIBUTING.md](CONTRIBUTING.md).
+Suggestions and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) (in Portuguese).
 
-## Autor
+## Author
 
 **Antonio Baesso** · [@antonioBaesso](https://github.com/antonioBaesso)

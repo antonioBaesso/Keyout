@@ -41,15 +41,16 @@ abstract class LimitsDao {
     @Upsert
     protected abstract suspend fun saveLimit(days: List<DayLimit>)
 
-    /** Junto, para um dia retirado nunca ficar com o tempo antigo. */
+    /** Junto, para um dia retirado nunca ficar com o tempo antigo, nem o extra de [dropExtraOn] valer com o novo. */
     @Transaction
-    open suspend fun replaceLimit(packageName: String, days: List<DayLimit>) {
+    open suspend fun replaceLimit(packageName: String, days: List<DayLimit>, dropExtraOn: String?) {
         deleteLimit(packageName)
         saveLimit(days)
+        if (dropExtraOn != null) clearExtra(dropExtraOn, packageName)
     }
 
     @Query("DELETE FROM DayLimit WHERE packageName = :packageName")
-    abstract suspend fun deleteLimit(packageName: String)
+    protected abstract suspend fun deleteLimit(packageName: String)
 
     @Query("SELECT * FROM ExtraTime WHERE day = :day")
     abstract suspend fun extra(day: String): List<ExtraTime>
@@ -63,6 +64,9 @@ abstract class LimitsDao {
     @Transaction
     open suspend fun addExtra(day: String, packageName: String, ms: Long) =
         saveExtra(ExtraTime(day, packageName, (extraOf(day, packageName) ?: 0) + ms))
+
+    @Query("DELETE FROM ExtraTime WHERE day = :day AND packageName = :packageName")
+    protected abstract suspend fun clearExtra(day: String, packageName: String)
 
     @Query("SELECT * FROM DailyUsage WHERE day = :day")
     abstract suspend fun usage(day: String): List<DailyUsage>
