@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -75,7 +77,12 @@ fun LimitSummary(app: AppTime?, suspended: Boolean) {
 
 /** Progresso e botões de um app. [manualBlock] só aparece sem limite: com limite, quem bloqueia é ele. */
 @Composable
-fun LimitControls(packageName: String, viewModel: LimitsViewModel, manualBlock: @Composable () -> Unit) {
+fun LimitControls(
+    packageName: String,
+    viewModel: LimitsViewModel,
+    onChanged: () -> Unit,
+    manualBlock: @Composable () -> Unit,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val app = state.status.apps[packageName]
     if (app != null) {
@@ -91,7 +98,18 @@ fun LimitControls(packageName: String, viewModel: LimitsViewModel, manualBlock: 
             // Sem acesso ao uso ainda é preciso poder remover um limite existente.
             enabled = !state.working && (app != null || state.status.hasUsageAccess),
         ) { Text(stringResource(if (app == null) R.string.set_limit else R.string.change_limit)) }
-        if (app == null) manualBlock()
+        if (app == null) {
+            manualBlock()
+        } else {
+            FilledTonalButton(
+                onClick = { viewModel.remove(packageName, onChanged) },
+                enabled = !state.working,
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                ),
+            ) { Text(stringResource(R.string.remove_limit)) }
+        }
     }
 }
 

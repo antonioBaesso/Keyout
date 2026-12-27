@@ -69,6 +69,24 @@ class LimitsViewModelsTest {
     }
 
     @Test
+    fun `remove o limite direto da lista e libera o app`() = runTest {
+        exhaust("chrome", "youtube")
+        val viewModel = LimitsViewModel(enforcer)
+        var removed = 0
+        viewModel.remove("chrome") { removed++ }
+        advanceUntilIdle()
+        assertEquals(setOf("youtube"), viewModel.state.value.status.apps.keys)
+        assertEquals(setOf("youtube"), controller.suspended)
+        assertEquals(1, removed)
+
+        store.fails = true
+        viewModel.remove("youtube") { removed++ }
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.failed)
+        assertEquals(1, removed)
+    }
+
+    @Test
     fun `falha ao salvar mantem o editor aberto e avisa`() = runTest {
         val viewModel = LimitsViewModel(enforcer)
         controller.owner = false

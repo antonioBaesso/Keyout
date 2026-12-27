@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import br.com.antoniobaesso.keyout.feature.limits.domain.LimitEnforcer
 import br.com.antoniobaesso.keyout.feature.limits.domain.LimitsStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -12,7 +13,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 data class LimitsUiState(
     val status: LimitsStatus = LimitsStatus(),
@@ -42,6 +42,12 @@ class LimitsViewModel @Inject constructor(private val enforcer: LimitEnforcer) :
             closeEditor()
             onSaved()
         }
+    }
+
+    /** Remove o limite direto da lista, sem abrir o editor. */
+    fun remove(packageName: String, onRemoved: () -> Unit) = run {
+        enforcer.setLimit(packageName, null)
+        onRemoved()
     }
 
     private fun run(block: suspend () -> Unit) {

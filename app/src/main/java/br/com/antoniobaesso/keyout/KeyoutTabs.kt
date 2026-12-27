@@ -96,7 +96,9 @@ fun KeyoutTabs(
                             },
                             notice = { LimitsNotice(limits, beforeSettings) },
                             appStatus = { app -> LimitSummary(times.apps[app.packageName], app.suspended) },
-                            appControls = { app, manualBlock -> LimitControls(app.packageName, limits, manualBlock) },
+                            appControls = { app, manualBlock ->
+                                LimitControls(app.packageName, limits, onChanged = device::refresh, manualBlock)
+                            },
                             onRefresh = refresh,
                             onOpenSettings = { onTab(KeyoutTab.Settings) },
                         )
