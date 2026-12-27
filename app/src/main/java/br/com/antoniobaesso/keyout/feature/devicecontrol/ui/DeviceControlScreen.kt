@@ -1,5 +1,7 @@
 package br.com.antoniobaesso.keyout.feature.devicecontrol.ui
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -45,6 +47,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -54,6 +57,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.antoniobaesso.keyout.R
 import br.com.antoniobaesso.keyout.core.ui.AppCard
@@ -228,9 +232,14 @@ private fun SearchField(query: String, onChange: (String) -> Unit) {
     )
 }
 
-/** Aba de configurações. [permissions] vem da funcionalidade de limites. */
+/** Aba de configurações. [permissions] vem da funcionalidade de limites e [password], da de senha. */
 @Composable
-fun DeviceSettingsRoute(viewModel: DeviceControlViewModel, permissions: @Composable () -> Unit, onRefresh: () -> Unit) {
+fun DeviceSettingsRoute(
+    viewModel: DeviceControlViewModel,
+    permissions: @Composable () -> Unit,
+    password: @Composable () -> Unit,
+    onRefresh: () -> Unit,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val status = state.status
     Column(
@@ -244,7 +253,10 @@ fun DeviceSettingsRoute(viewModel: DeviceControlViewModel, permissions: @Composa
                 StatusUnavailable(onRefresh)
                 RemoveControl(enabled = true, viewModel::askRemoval)
             }
-            !status.isDeviceOwner -> NotOwner(!state.working, onRefresh)
+            !status.isDeviceOwner -> {
+                NotOwner(!state.working, onRefresh)
+                password()
+            }
             else -> {
                 AppCard {
                     CardTitle(stringResource(R.string.permissions), R.drawable.ic_settings)
@@ -265,7 +277,13 @@ fun DeviceSettingsRoute(viewModel: DeviceControlViewModel, permissions: @Composa
                         Text(stringResource(R.string.block_uninstall), Modifier.weight(1f))
                         Switch(checked = status.uninstallBlocked, onCheckedChange = null, enabled = !state.working)
                     }
+                    Text(
+                        stringResource(R.string.block_uninstall_text),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
+                password()
                 RemoveControl(!state.working, viewModel::askRemoval)
             }
         }
@@ -342,9 +360,26 @@ private fun MessageDialog(message: DeviceControlMessage, onDismiss: () -> Unit) 
         DeviceControlMessage.Failed -> stringResource(R.string.message_failed)
         DeviceControlMessage.Removed -> stringResource(R.string.message_removed)
     }
+    val removed = message == DeviceControlMessage.Removed
+    val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
         text = { Text(text) },
-        confirmButton = { TextButton(onDismiss) { Text(stringResource(R.string.ok)) } },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onDismiss()
+                    if (removed) context.askUninstall()
+                },
+            ) { Text(stringResource(if (removed) R.string.uninstall else R.string.ok)) }
+        },
+        dismissButton = if (removed) {
+            { TextButton(onDismiss) { Text(stringResource(R.string.not_now)) } }
+        } else {
+            null
+        },
     )
 }
+
+/** Só funciona depois de remover o controle: o Android recusa desinstalar o Device Owner. */
+private fun Context.askUninstall() = startActivity(Intent(Intent.ACTION_DELETE, "package:$packageName".toUri()))

@@ -34,6 +34,7 @@ class MainActivity : ComponentActivity() {
                         onTab = { tab = it },
                         startMonitoring = { MonitorService.start(this) },
                         beforeSettings = guardian::onSettingsOpened,
+                        onChangePassword = guardian::openPasswordChange,
                     )
                 }
             }

@@ -2,10 +2,12 @@ package br.com.antoniobaesso.keyout.feature.guardian.domain
 
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 sealed interface AuthResult {
     data object Ok : AuthResult
@@ -48,6 +50,17 @@ class GuardianAuth @Inject constructor(
 
     suspend fun verify(password: String): AuthResult = mutex.withLock {
         attempt(configured(), Counter.Password, password)
+    }
+
+    /** Troca a senha e mantém o código de recuperação. Uma senha atual errada conta como tentativa. */
+    suspend fun changePassword(current: String, new: String): AuthResult = mutex.withLock {
+        require(new.length >= MIN_PASSWORD_LENGTH) { "Senha curta demais" }
+        attempt(configured(), Counter.Password, current).also {
+            if (it == AuthResult.Ok) {
+                val changed = configured().copy(password = hasher.hash(new))
+                withContext(NonCancellable) { store.save(changed) }
+            }
+        }
     }
 
     suspend fun prepareSetup(password: String): PendingCredentials = mutex.withLock {

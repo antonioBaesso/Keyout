@@ -26,6 +26,7 @@ import br.com.antoniobaesso.keyout.feature.devicecontrol.ui.DeviceAppsRoute
 import br.com.antoniobaesso.keyout.feature.devicecontrol.ui.DeviceControlDialogs
 import br.com.antoniobaesso.keyout.feature.devicecontrol.ui.DeviceControlViewModel
 import br.com.antoniobaesso.keyout.feature.devicecontrol.ui.DeviceSettingsRoute
+import br.com.antoniobaesso.keyout.feature.guardian.ui.PasswordCard
 import br.com.antoniobaesso.keyout.feature.history.ui.HistoryRoute
 import br.com.antoniobaesso.keyout.feature.history.ui.HistoryViewModel
 import br.com.antoniobaesso.keyout.feature.history.ui.TodayCard
@@ -52,6 +53,7 @@ fun KeyoutTabs(
     onTab: (KeyoutTab) -> Unit,
     startMonitoring: () -> Unit,
     beforeSettings: () -> Unit,
+    onChangePassword: () -> Unit,
 ) {
     val device: DeviceControlViewModel = hiltViewModel()
     val limits: LimitsViewModel = hiltViewModel()
@@ -102,6 +104,7 @@ fun KeyoutTabs(
                         KeyoutTab.Settings -> DeviceSettingsRoute(
                             viewModel = device,
                             permissions = { PermissionSettings(limits, beforeSettings) },
+                            password = { PasswordCard(onChangePassword) },
                             onRefresh = refresh,
                         )
                     }

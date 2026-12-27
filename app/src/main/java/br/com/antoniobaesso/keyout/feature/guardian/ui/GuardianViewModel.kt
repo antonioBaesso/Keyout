@@ -10,6 +10,7 @@ import br.com.antoniobaesso.keyout.feature.guardian.domain.PendingCredentials
 import br.com.antoniobaesso.keyout.feature.guardian.domain.ResetResult
 import br.com.antoniobaesso.keyout.feature.guardian.domain.Secret
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -21,7 +22,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
 
 sealed interface GuardianScreen {
     data object Loading : GuardianScreen
@@ -30,6 +30,8 @@ sealed interface GuardianScreen {
     data object Locked : GuardianScreen
     data object Recover : GuardianScreen
     data object Unlocked : GuardianScreen
+    data object ChangePassword : GuardianScreen
+    data object PasswordChanged : GuardianScreen
     data class Failed(val damaged: Boolean) : GuardianScreen
 }
 
@@ -108,6 +110,28 @@ class GuardianViewModel @Inject constructor(
             AuthResult.Ok -> show(GuardianScreen.Unlocked)
             AuthResult.Wrong -> show(GuardianScreen.Locked, GuardianError.WrongPassword)
             is AuthResult.Wait -> showWithWait(GuardianScreen.Locked)
+        }
+    }
+
+    fun openPasswordChange() {
+        if (_state.value.screen == GuardianScreen.Unlocked) run { showWithWait(GuardianScreen.ChangePassword) }
+    }
+
+    /** Volta à área do responsável, que já estava desbloqueada. */
+    fun closePasswordChange() {
+        val current = _state.value
+        val changing = current.screen == GuardianScreen.ChangePassword || current.screen == GuardianScreen.PasswordChanged
+        if (changing && !current.working) show(GuardianScreen.Unlocked)
+    }
+
+    fun changePassword(current: String, newPassword: String, confirmation: String) {
+        if (_state.value.screen != GuardianScreen.ChangePassword || !accepts(newPassword, confirmation)) return
+        run {
+            when (auth.changePassword(current, newPassword)) {
+                AuthResult.Ok -> show(GuardianScreen.PasswordChanged)
+                AuthResult.Wrong -> show(GuardianScreen.ChangePassword, GuardianError.WrongPassword)
+                is AuthResult.Wait -> showWithWait(GuardianScreen.ChangePassword)
+            }
         }
     }
 

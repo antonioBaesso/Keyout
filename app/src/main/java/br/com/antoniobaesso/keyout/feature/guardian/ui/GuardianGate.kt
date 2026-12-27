@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.antoniobaesso.keyout.R
 import br.com.antoniobaesso.keyout.core.ui.AppCard
 import br.com.antoniobaesso.keyout.core.ui.BrandBar
+import br.com.antoniobaesso.keyout.core.ui.CardTitle
 import br.com.antoniobaesso.keyout.core.ui.EnterAnimation
 import br.com.antoniobaesso.keyout.core.ui.SecretField
 import br.com.antoniobaesso.keyout.core.ui.formatWait
@@ -46,6 +48,9 @@ fun GuardianGate(viewModel: GuardianViewModel, content: @Composable () -> Unit) 
         is GuardianScreen.ShowCode -> CodeScreen(screen.code, state.working, viewModel::confirmCode)
         GuardianScreen.Locked -> LockedScreen(state, viewModel::unlock, viewModel::openRecovery)
         GuardianScreen.Recover -> RecoverScreen(state, viewModel::recover, viewModel::closeRecovery)
+        GuardianScreen.ChangePassword ->
+            ChangePasswordScreen(state, viewModel::changePassword, viewModel::closePasswordChange)
+        GuardianScreen.PasswordChanged -> PasswordChangedScreen(viewModel::closePasswordChange)
         is GuardianScreen.Failed -> FailedScreen(screen.damaged, viewModel::load)
     }
 }
@@ -114,6 +119,47 @@ private fun RecoverScreen(state: GuardianUiState, onRecover: (String, String, St
             enabled = enabled && code.text.isNotEmpty(),
         ) { Text(stringResource(R.string.recover_action)) }
         TextButton(onBack, enabled = !state.working) { Text(stringResource(R.string.cancel)) }
+    }
+}
+
+/** Cartão da aba Configurações. */
+@Composable
+fun PasswordCard(onChange: () -> Unit) {
+    AppCard {
+        CardTitle(stringResource(R.string.password), R.drawable.ic_lock)
+        Text(stringResource(R.string.change_password_text))
+        OutlinedButton(onChange) { Text(stringResource(R.string.change_password)) }
+    }
+}
+
+@Composable
+private fun ChangePasswordScreen(state: GuardianUiState, onChange: (String, String, String) -> Unit, onBack: () -> Unit) {
+    val current = remember { TextFieldState() }
+    val password = remember { TextFieldState() }
+    val confirmation = remember { TextFieldState() }
+    val enabled = !state.working && state.waitMs == 0L
+    BackHandler(onBack = onBack)
+    Form {
+        Title(stringResource(R.string.change_password))
+        SecretField(current, stringResource(R.string.current_password), enabled)
+        SecretField(password, stringResource(R.string.new_password), enabled)
+        SecretField(confirmation, stringResource(R.string.password_repeat), enabled)
+        Feedback(state)
+        Button(
+            onClick = { onChange(current.text.toString(), password.text.toString(), confirmation.text.toString()) },
+            enabled = enabled && current.text.isNotEmpty(),
+        ) { Text(stringResource(R.string.change_password_action)) }
+        TextButton(onBack, enabled = !state.working) { Text(stringResource(R.string.cancel)) }
+    }
+}
+
+@Composable
+private fun PasswordChangedScreen(onDone: () -> Unit) {
+    BackHandler(onBack = onDone)
+    Form {
+        Title(stringResource(R.string.password_changed))
+        Text(stringResource(R.string.password_changed_text))
+        Button(onDone) { Text(stringResource(R.string.ok)) }
     }
 }
 

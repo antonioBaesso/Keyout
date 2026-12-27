@@ -1,6 +1,7 @@
 package br.com.antoniobaesso.keyout.feature.guardian
 
 import br.com.antoniobaesso.keyout.feature.guardian.domain.AuthResult
+import br.com.antoniobaesso.keyout.feature.guardian.domain.ResetResult
 import br.com.antoniobaesso.keyout.feature.guardian.ui.GuardianError
 import br.com.antoniobaesso.keyout.feature.guardian.ui.GuardianScreen
 import br.com.antoniobaesso.keyout.feature.guardian.ui.GuardianViewModel
@@ -238,6 +239,94 @@ class GuardianViewModelTest {
         advanceUntilIdle()
         assertEquals(GuardianScreen.Unlocked, state.screen)
         assertEquals(AuthResult.Ok, auth.verify("novasenha"))
+    }
+
+    @Test
+    fun `troca a senha e mantem o codigo de recuperacao`() = test {
+        val code = auth.setUp()
+        unlocked()
+        viewModel.openPasswordChange()
+        advanceUntilIdle()
+        assertEquals(GuardianScreen.ChangePassword, state.screen)
+
+        viewModel.changePassword(PASSWORD, "novasenha", "outrasenha")
+        assertEquals(GuardianError.Mismatch, state.error)
+        viewModel.changePassword(WRONG, "novasenha", "novasenha")
+        advanceUntilIdle()
+        assertEquals(GuardianError.WrongPassword, state.error)
+        assertEquals(AuthResult.Ok, auth.verify(PASSWORD))
+
+        viewModel.changePassword(PASSWORD, "novasenha", "novasenha")
+        advanceUntilIdle()
+        assertEquals(GuardianScreen.PasswordChanged, state.screen)
+        viewModel.closePasswordChange()
+        assertEquals(GuardianScreen.Unlocked, state.screen)
+        assertEquals(AuthResult.Wrong, auth.verify(PASSWORD))
+        assertEquals(AuthResult.Ok, auth.verify("novasenha"))
+        assertTrue(auth.prepareReset(code, PASSWORD) is ResetResult.Ready)
+    }
+
+    @Test
+    fun `sair antes de a senha atual ser conferida bloqueia e nao troca`() = test {
+        auth.setUp()
+        unlocked()
+        viewModel.openPasswordChange()
+        advanceUntilIdle()
+        val gate = CompletableDeferred<Unit>()
+        store.gate = gate
+        viewModel.changePassword(PASSWORD, "novasenha", "novasenha")
+        runCurrent()
+        viewModel.closePasswordChange() // ignorado durante a troca
+        assertEquals(GuardianScreen.ChangePassword, state.screen)
+        viewModel.onAppHidden()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        viewModel.closePasswordChange()
+        assertEquals(GuardianScreen.Loading, state.screen)
+        assertEquals(AuthResult.Ok, auth.verify(PASSWORD))
+    }
+
+    @Test
+    fun `falha ao gravar a troca mantem a senha atual`() = test {
+        auth.setUp()
+        unlocked()
+        viewModel.openPasswordChange()
+        advanceUntilIdle()
+        store.saveFailsAfter = store.saves + 2 // a tentativa e o acerto; falha só a senha nova
+        viewModel.changePassword(PASSWORD, "novasenha", "novasenha")
+        advanceUntilIdle()
+        assertEquals(GuardianScreen.Failed(damaged = false), state.screen)
+
+        store.saveFailsAfter = Int.MAX_VALUE
+        assertEquals(AuthResult.Ok, auth.verify(PASSWORD))
+    }
+
+    @Test
+    fun `sem desbloquear nao da para abrir a troca nem trocar`() = test {
+        auth.setUp()
+        viewModel.onAppShown()
+        advanceUntilIdle()
+        viewModel.openPasswordChange()
+        viewModel.changePassword(PASSWORD, "novasenha", "novasenha")
+        viewModel.closePasswordChange()
+        advanceUntilIdle()
+        assertEquals(GuardianScreen.Locked, state.screen)
+        assertEquals(AuthResult.Ok, auth.verify(PASSWORD))
+    }
+
+    @Test
+    fun `errar a senha atual na troca tambem faz esperar`() = test {
+        auth.setUp()
+        unlocked()
+        viewModel.openPasswordChange()
+        advanceUntilIdle()
+        repeat(5) {
+            viewModel.changePassword(WRONG, "novasenha", "novasenha")
+            runCurrent()
+        }
+        assertEquals(GuardianScreen.ChangePassword, state.screen)
+        assertEquals(30_000, state.waitMs)
     }
 
     @Test

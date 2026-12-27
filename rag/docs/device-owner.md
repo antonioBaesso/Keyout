@@ -12,6 +12,9 @@ adb shell dpm set-device-owner br.com.antoniobaesso.keyout/.AdminReceiver
 
 ## Remover o Device Owner
 Caminho normal: no app, "Remover controle", que pede a senha do responsável. Ele reativa os apps, libera a desinstalação e só então remove.
+No fim, oferece desinstalar o Keyout.
+
+Desligar "Bloquear desinstalação" não basta: o Android recusa desinstalar qualquer Device Owner.
 
 Plano B, só no build de debug (`testOnly`):
 ```bash
@@ -58,6 +61,7 @@ adb shell am instrument -w -r br.com.antoniobaesso.keyout.test/androidx.test.run
 - Sem a senha e sem o código de recuperação, não há saída pelo app. No debug resta o plano B; no
   release, nenhuma. O mesmo vale se o arquivo da senha for danificado: o app se recusa a criar outra.
 - Com o armazenamento cheio, nem a senha certa entra: toda tentativa precisa ser gravada antes.
+- Em Configurações, "Alterar senha" pede a senha atual e mantém o código de recuperação.
 - A espera por tentativas erradas usa o tempo desde a inicialização, não a data e hora. Se o aparelho
   reiniciar durante a espera, ela recomeça.
 - O PBKDF2 (600 mil iterações) é calculado com `Mac`, em código nativo, e não com `SecretKeyFactory`, que no

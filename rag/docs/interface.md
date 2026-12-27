@@ -7,11 +7,13 @@ Referências visuais em `rag/docs/UI/` (apps, calendário e configurações). S�
 - **Apps:** uso de hoje, total de apps com limite e suspensos, pesquisa, filtros (todos, com limite, suspensos)
   e um cartão por app, em lista vertical e não em grade. A pesquisa e os filtros ficam presos ao rolar.
 - **Calendário:** mês, gráfico do tempo por dia e apps do dia escolhido, um cartão abaixo do outro.
-- **Configurações:** permissões, proteção e remoção do controle.
+- **Configurações:** permissões, proteção, troca de senha e remoção do controle.
 - **Senha e tela de bloqueio:** mesmas cores e fonte. A de bloqueio não tem a barra da marca, para os botões
   caberem acima do teclado.
 
 ## Padrões
+- Ícone: cadeado verde-limão com uma chave no lugar da fechadura, sobre o roxo do cartão de destaque. A versão de
+  uma cor (`ic_launcher_monochrome`) serve aos ícones temáticos, e `ic_brand` aparece na barra do app.
 - Cores e fonte em `core/ui/KeyoutTheme.kt`, com tema claro e escuro. Cartões, etiquetas e títulos em
   `core/ui/Components.kt`.
 - Fonte Manrope embutida (licença OFL em `assets/licenses`), porque o app não usa rede.
