@@ -208,8 +208,8 @@ As regras do processo estão em [CLAUDE.md](CLAUDE.md).
 
 ## Situação do projeto
 
-Funcional e testado em emulador. Próximos passos: testes em aparelhos físicos de diferentes fabricantes e revisão de
-acessibilidade com o TalkBack.
+Funcional e testado em emulador e em um Samsung Galaxy S25. Próximos passos: testes em aparelhos de outros fabricantes
+e revisão de acessibilidade com o TalkBack.
 
 ## Contribuir
 
