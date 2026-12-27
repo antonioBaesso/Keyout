@@ -3,6 +3,7 @@ package br.com.antoniobaesso.keyout.feature.limits.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -11,9 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -23,15 +22,15 @@ import br.com.antoniobaesso.keyout.R
 import br.com.antoniobaesso.keyout.core.ui.AppCard
 import br.com.antoniobaesso.keyout.core.ui.MinutesPicker
 import br.com.antoniobaesso.keyout.core.ui.SoftButton
+import br.com.antoniobaesso.keyout.core.ui.SoftOutlinedButton
 import br.com.antoniobaesso.keyout.core.ui.SoftTextButton
 import br.com.antoniobaesso.keyout.core.ui.SoftTonalButton
 import br.com.antoniobaesso.keyout.core.ui.UsageBar
 import br.com.antoniobaesso.keyout.core.ui.appName
 import br.com.antoniobaesso.keyout.feature.limits.domain.AppTime
 import br.com.antoniobaesso.keyout.feature.limits.domain.Limit
-import br.com.antoniobaesso.keyout.feature.limits.domain.LimitEnforcer
 
-private val LIMIT_OPTIONS = listOf(15, 30, 60, 120)
+private val LIMIT_OPTIONS = listOf(15, 30, 60, 120, 180)
 
 /** Avisos sobre os limites, acima da lista de apps. */
 @Composable
@@ -48,7 +47,9 @@ fun LimitEditor(viewModel: LimitsViewModel, onChanged: () -> Unit) {
     state.editing?.let { packageName ->
         LimitDialog(
             packageName = packageName,
-            current = state.status.apps[packageName]?.limit,
+            draft = state.draft,
+            onDraft = viewModel::changeDraft,
+            hasLimit = packageName in state.status.apps,
             enabled = !state.working,
             failed = state.failed,
             onSave = { viewModel.save(it, onChanged) },
@@ -78,12 +79,15 @@ fun LimitSummary(app: AppTime?, suspended: Boolean) {
             MaterialTheme.colorScheme.onSurfaceVariant
         },
     )
-    if (app != null && app.limit.days != Limit.EVERY_DAY) {
-        Text(
-            stringResource(R.string.limit_schedule, app.limit.minutes, daysLabel(app.limit.days)),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    val times = app?.limit?.groups().orEmpty()
+    if (times.size > 1 || times.any { (_, days) -> days != Limit.EVERY_DAY }) {
+        times.forEach { (minutes, days) ->
+            Text(
+                stringResource(R.string.limit_schedule, daysLabel(days), minutes),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -142,24 +146,49 @@ private fun UsageAccessNotice(beforeSettings: () -> Unit) {
 @Composable
 private fun LimitDialog(
     packageName: String,
-    current: Limit?,
+    draft: LimitDraft,
+    onDraft: (LimitDraft) -> Unit,
+    hasLimit: Boolean,
     enabled: Boolean,
     failed: Boolean,
     onSave: (Limit?) -> Unit,
     onCancel: () -> Unit,
 ) {
-    var minutes by rememberSaveable(packageName) { mutableStateOf(current?.minutes?.toString().orEmpty()) }
-    var days by rememberSaveable(packageName) { mutableStateOf(current?.days ?: Limit.EVERY_DAY) }
-    val chosen = minutes.toIntOrNull()?.takeIf { it in LimitEnforcer.MINUTES }
+    val limit = draft.toLimit()
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text(stringResource(R.string.limit_title, appName(packageName))) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.limit_text))
-                MinutesPicker(minutes, { minutes = it }, LIMIT_OPTIONS, enabled)
-                DaysPicker(days, { days = it }, enabled)
-                if (current != null) {
+                draft.times.forEachIndexed { index, time ->
+                    if (index == draft.open) {
+                        MinutesPicker(time.minutes, { onDraft(draft.withMinutes(it)) }, LIMIT_OPTIONS, enabled)
+                        DaysPicker(time.days, { onDraft(draft.withDays(it)) }, enabled)
+                        if (draft.times.size > 1) {
+                            SoftTextButton({ onDraft(draft.remove(index)) }, enabled = enabled) {
+                                Text(stringResource(R.string.remove_time))
+                            }
+                        }
+                    } else {
+                        ClosedTime(time, enabled) { onDraft(draft.edit(index)) }
+                    }
+                }
+                Text(
+                    if (draft.freeDays.isEmpty()) {
+                        stringResource(R.string.limit_no_free_days)
+                    } else {
+                        stringResource(R.string.limit_free_days, daysLabel(draft.freeDays))
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (draft.times.size < Limit.EVERY_DAY.size) {
+                    SoftOutlinedButton({ onDraft(draft.add()) }, enabled = enabled) {
+                        Text(stringResource(R.string.add_time))
+                    }
+                }
+                if (hasLimit) {
                     SoftTextButton({ onSave(null) }, enabled = enabled) { Text(stringResource(R.string.remove_limit)) }
                 }
                 if (failed) Text(stringResource(R.string.message_failed), color = MaterialTheme.colorScheme.error)
@@ -167,10 +196,30 @@ private fun LimitDialog(
         },
         confirmButton = {
             SoftTextButton(
-                onClick = { if (chosen != null) onSave(Limit(chosen, days)) },
-                enabled = enabled && chosen != null && days.isNotEmpty(),
+                onClick = { limit?.let(onSave) },
+                enabled = enabled && limit != null,
             ) { Text(stringResource(R.string.save)) }
         },
         dismissButton = { SoftTextButton(onCancel) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+/** Um tempo que não está sendo editado, em uma linha. */
+@Composable
+private fun ClosedTime(time: DraftTime, enabled: Boolean, onEdit: () -> Unit) {
+    val incomplete = time.validMinutes == null || time.days.isEmpty()
+    val text = when {
+        time.validMinutes == null -> stringResource(R.string.limit_minutes_missing)
+        time.days.isEmpty() -> stringResource(R.string.limit_without_days, time.minutes)
+        else -> stringResource(R.string.limit_schedule, daysLabel(time.days), checkNotNull(time.validMinutes))
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text,
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.titleSmall,
+            color = if (incomplete) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+        )
+        SoftTextButton(onEdit, enabled = enabled) { Text(stringResource(R.string.edit_time)) }
+    }
 }

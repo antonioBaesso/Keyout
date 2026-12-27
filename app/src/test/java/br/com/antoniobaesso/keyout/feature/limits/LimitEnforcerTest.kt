@@ -12,6 +12,7 @@ import br.com.antoniobaesso.keyout.feature.limits.domain.GrantResult
 import br.com.antoniobaesso.keyout.feature.limits.domain.Limit
 import br.com.antoniobaesso.keyout.feature.limits.domain.LimitEnforcer
 import br.com.antoniobaesso.keyout.feature.limits.domain.UsageEvent.Kind
+import java.time.DayOfWeek
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -376,6 +377,25 @@ class LimitEnforcerTest {
 
         clock.advance(5 * MINUTE)
         assertEquals("chrome", enforcer.check().interrupted)
+    }
+
+    @Test
+    fun `cada dia tem o seu tempo e nada passa para o dia seguinte`() = runTest {
+        val limit = Limit(mapOf(DayOfWeek.THURSDAY to 60, DayOfWeek.FRIDAY to 180))
+        enforcer.setLimit("chrome", limit) // quinta
+        open("chrome")
+        clock.advance(20 * MINUTE)
+        val thursday = enforcer.check().status.apps["chrome"]!!
+        assertEquals(60 * MINUTE, thursday.allowedMs)
+        assertEquals(20 * MINUTE, thursday.usedMs)
+
+        clock.wall = 11 * DAY_MS + DAY_MS / 2 // sexta
+        usage.events.clear()
+        val friday = enforcer.check().status.apps["chrome"]!!
+        assertEquals(180 * MINUTE, friday.allowedMs)
+
+        clock.wall = 12 * DAY_MS + DAY_MS / 2 // sábado
+        assertTrue(enforcer.check().status.apps["chrome"]!!.freeToday)
     }
 
     @Test

@@ -27,7 +27,9 @@ object LimitsModule {
     @Provides
     @Singleton
     fun database(@ApplicationContext context: Context): LimitsDatabase =
-        Room.databaseBuilder(context, LimitsDatabase::class.java, LimitsDatabase.NAME).build()
+        Room.databaseBuilder(context, LimitsDatabase::class.java, LimitsDatabase.NAME)
+            .addMigrations(LimitsDatabase.PER_DAY)
+            .build()
 
     @Provides
     fun dao(database: LimitsDatabase): LimitsDao = database.dao()

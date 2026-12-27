@@ -78,7 +78,6 @@ class LimitEnforcer @Inject constructor(
     suspend fun awaitNext(ms: Long) = lock.awaitChange(ms)
 
     suspend fun setLimit(packageName: String, limit: Limit?) {
-        require(limit == null || limit.minutes in MINUTES) { "Minutos fora do intervalo" }
         lock.withLock {
             check(controller.isDeviceOwner()) { "O Keyout não é o Device Owner" }
             store.setLimit(packageName, limit)
@@ -90,7 +89,7 @@ class LimitEnforcer @Inject constructor(
 
     /** Libera [minutes] a partir de agora, só hoje. A senha é conferida aqui, para nenhuma tela pular a regra. */
     suspend fun grant(password: String, packageName: String, minutes: Int): GrantResult {
-        require(minutes in MINUTES) { "Minutos fora do intervalo" }
+        require(minutes in Limit.MINUTES) { "Minutos fora do intervalo" }
         when (val result = auth.verify(password)) {
             AuthResult.Ok -> Unit
             AuthResult.Wrong -> return GrantResult.WrongPassword
@@ -125,9 +124,10 @@ class LimitEnforcer @Inject constructor(
         val suspended = controller.suspendedAmong(limits.keys)
         val times = limits.mapValues { (name, limit) ->
             val usedMs = used[name] ?: 0
-            val allowedMs = limit.minutes * MINUTE_MS + (extra[name] ?: 0)
+            val minutes = limit.minutes[day.weekday]
+            val allowedMs = (minutes ?: 0) * MINUTE_MS + (extra[name] ?: 0)
             // Sem acesso ao uso não há como medir. Liberar premiaria quem desligasse a permissão.
-            val free = day.weekday !in limit.days
+            val free = minutes == null
             AppTime(name, limit, usedMs, allowedMs, blocked = !free && (!hasAccess || usedMs >= allowedMs), free)
         }
         val exhausted = times.filterValues { it.blocked }.keys
@@ -241,7 +241,6 @@ class LimitEnforcer @Inject constructor(
     }
 
     companion object {
-        val MINUTES = 1..24 * 60
         private const val MINUTE_MS = 60_000L
         private const val IDLE_MS = 60_000L
         private const val WATCH_MS = 5_000L

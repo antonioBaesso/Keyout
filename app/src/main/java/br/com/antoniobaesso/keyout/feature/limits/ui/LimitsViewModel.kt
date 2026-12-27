@@ -19,6 +19,8 @@ data class LimitsUiState(
     val status: LimitsStatus = LimitsStatus(),
     /** App cujo limite está sendo editado. */
     val editing: String? = null,
+    /** Fica aqui, e não na tela, para sobreviver ao bloqueio do Keyout e nunca passar para outro app. */
+    val draft: LimitDraft = LimitDraft.of(null),
     val working: Boolean = false,
     val failed: Boolean = false,
 )
@@ -31,7 +33,12 @@ class LimitsViewModel @Inject constructor(private val enforcer: LimitEnforcer) :
 
     fun refresh() = run { enforcer.check() }
 
-    fun edit(packageName: String) = local.update { it.copy(editing = packageName, failed = false) }
+    fun edit(packageName: String) {
+        val draft = LimitDraft.of(enforcer.status.value.apps[packageName]?.limit)
+        local.update { it.copy(editing = packageName, draft = draft, failed = false) }
+    }
+
+    fun changeDraft(draft: LimitDraft) = local.update { it.copy(draft = draft) }
 
     fun closeEditor() = local.update { it.copy(editing = null) }
 

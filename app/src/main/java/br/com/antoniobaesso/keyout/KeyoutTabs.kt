@@ -107,6 +107,10 @@ fun KeyoutTabs(
                                 },
                                 notice = { LimitsNotice(limits, beforeSettings) },
                                 appStatus = { app -> LimitSummary(times.apps[app.packageName], app.suspended) },
+                                onOpenApp = { app ->
+                                    // Sem acesso ao uso, um limite novo bloquearia o app na hora.
+                                    if (app.packageName in times.apps || times.hasUsageAccess) limits.edit(app.packageName)
+                                },
                                 appControls = { app, manualBlock ->
                                     LimitControls(app.packageName, limits, onChanged = device::refresh, manualBlock)
                                 },

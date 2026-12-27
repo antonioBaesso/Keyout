@@ -1,5 +1,6 @@
 package br.com.antoniobaesso.keyout.feature.limits
 
+import android.content.Context
 import android.content.Intent
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -13,6 +14,7 @@ import br.com.antoniobaesso.keyout.feature.limits.data.LimitsDatabase
 import br.com.antoniobaesso.keyout.feature.limits.data.RoomLimitsStore
 import br.com.antoniobaesso.keyout.feature.limits.domain.Limit
 import br.com.antoniobaesso.keyout.feature.limits.domain.SavedUsage
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.flow.first
@@ -45,9 +47,32 @@ class RoomLimitsStoreTest {
         store.setLimit("a", Limit(20, Limit.WEEKDAYS))
         store.setLimit("b", Limit(5))
         store.setLimit("b", null)
-        store.setLimit("c", Limit(7))
+        val perDay = Limit(mapOf(DayOfWeek.MONDAY to 120, DayOfWeek.SUNDAY to 30))
+        store.setLimit("c", perDay)
 
-        assertEquals(mapOf("a" to Limit(20, Limit.WEEKDAYS), "c" to Limit(7)), store.limits())
+        assertEquals(mapOf("a" to Limit(20, Limit.WEEKDAYS), "c" to perDay), store.limits())
+    }
+
+    /** Cria um arquivo como o da versão 3, com o esquema de app/schemas, e deixa o Room atualizar. */
+    @Test
+    fun atualizaOsLimitesDaVersao3() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val name = "teste-migracao.db"
+        context.deleteDatabase(name)
+        context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { old ->
+            VERSION_3.forEach(old::execSQL)
+            old.execSQL("INSERT INTO AppLimit VALUES ('todos', 60, 127), ('uteis', 30, 31)")
+            old.version = 3
+        }
+        val updated = Room.databaseBuilder(context, LimitsDatabase::class.java, name)
+            .addMigrations(LimitsDatabase.PER_DAY).build()
+        try {
+            val limits = RoomLimitsStore(updated.dao(), names).limits()
+            assertEquals(mapOf("todos" to Limit(60), "uteis" to Limit(30, Limit.WEEKDAYS)), limits)
+        } finally {
+            updated.close()
+            context.deleteDatabase(name)
+        }
     }
 
     @Test
@@ -96,5 +121,20 @@ class RoomLimitsStoreTest {
         val found = LauncherAppNames(context).find(listOf(context.packageName, launcher, "com.android.settings", "nao.existe"))
 
         assertEquals(setOf("com.android.settings"), found.keys)
+    }
+
+    private companion object {
+        val VERSION_3 = listOf(
+            "CREATE TABLE IF NOT EXISTS `AppLimit` (" +
+                "`packageName` TEXT NOT NULL, `minutes` INTEGER NOT NULL, `days` INTEGER NOT NULL DEFAULT 127, PRIMARY KEY(`packageName`))",
+            "CREATE TABLE IF NOT EXISTS `DailyUsage` (" +
+                "`day` TEXT NOT NULL, `packageName` TEXT NOT NULL, `usedMs` INTEGER NOT NULL, PRIMARY KEY(`day`, `packageName`))",
+            "CREATE TABLE IF NOT EXISTS `MeasuredDay` (" +
+                "`day` TEXT NOT NULL, `untilMs` INTEGER NOT NULL, PRIMARY KEY(`day`))",
+            "CREATE TABLE IF NOT EXISTS `ExtraTime` (" +
+                "`day` TEXT NOT NULL, `packageName` TEXT NOT NULL, `extraMs` INTEGER NOT NULL, PRIMARY KEY(`day`, `packageName`))",
+            "CREATE TABLE IF NOT EXISTS `KnownApp` (" +
+                "`packageName` TEXT NOT NULL, `name` TEXT NOT NULL, PRIMARY KEY(`packageName`))",
+        )
     }
 }

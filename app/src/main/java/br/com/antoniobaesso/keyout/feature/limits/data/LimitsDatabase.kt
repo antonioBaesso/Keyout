@@ -1,7 +1,6 @@
 package br.com.antoniobaesso.keyout.feature.limits.data
 
 import androidx.room.AutoMigration
-import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -10,15 +9,13 @@ import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
-@Entity
-data class AppLimit(
-    @PrimaryKey val packageName: String,
-    val minutes: Int,
-    /** Dias em que vale, um bit por dia a partir de segunda. Os limites antigos valem todos os dias. */
-    @ColumnInfo(defaultValue = "127") val days: Int,
-)
+/** [weekday] vai de 1, segunda, a 7, domingo. Sem linha para o dia, o app fica livre nele. */
+@Entity(primaryKeys = ["packageName", "weekday"])
+data class DayLimit(val packageName: String, val weekday: Int, val minutes: Int)
 
 @Entity(primaryKeys = ["day", "packageName"])
 data class DailyUsage(val day: String, val packageName: String, val usedMs: Long)
@@ -38,13 +35,20 @@ data class ExtraTime(val day: String, val packageName: String, val extraMs: Long
 
 @Dao
 abstract class LimitsDao {
-    @Query("SELECT * FROM AppLimit")
-    abstract suspend fun limits(): List<AppLimit>
+    @Query("SELECT * FROM DayLimit")
+    abstract suspend fun limits(): List<DayLimit>
 
     @Upsert
-    abstract suspend fun saveLimit(limit: AppLimit)
+    protected abstract suspend fun saveLimit(days: List<DayLimit>)
 
-    @Query("DELETE FROM AppLimit WHERE packageName = :packageName")
+    /** Junto, para um dia retirado nunca ficar com o tempo antigo. */
+    @Transaction
+    open suspend fun replaceLimit(packageName: String, days: List<DayLimit>) {
+        deleteLimit(packageName)
+        saveLimit(days)
+    }
+
+    @Query("DELETE FROM DayLimit WHERE packageName = :packageName")
     abstract suspend fun deleteLimit(packageName: String)
 
     @Query("SELECT * FROM ExtraTime WHERE day = :day")
@@ -97,8 +101,8 @@ abstract class LimitsDao {
 
 /** O arquivo [NAME] fica fora do backup: ver backup_rules.xml e data_extraction_rules.xml. */
 @Database(
-    entities = [AppLimit::class, DailyUsage::class, MeasuredDay::class, ExtraTime::class, KnownApp::class],
-    version = 3,
+    entities = [DayLimit::class, DailyUsage::class, MeasuredDay::class, ExtraTime::class, KnownApp::class],
+    version = 4,
     autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class LimitsDatabase : RoomDatabase() {
@@ -106,5 +110,22 @@ abstract class LimitsDatabase : RoomDatabase() {
 
     companion object {
         const val NAME = "keyout.db"
+
+        /** Antes, cada app tinha um só tempo e um bit por dia da semana, a partir de segunda. */
+        val PER_DAY = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `DayLimit` (`packageName` TEXT NOT NULL, `weekday` INTEGER NOT NULL, " +
+                        "`minutes` INTEGER NOT NULL, PRIMARY KEY(`packageName`, `weekday`))",
+                )
+                for (weekday in 1..7) {
+                    db.execSQL(
+                        "INSERT INTO DayLimit SELECT packageName, $weekday, minutes FROM AppLimit " +
+                            "WHERE days & ${1 shl (weekday - 1)} != 0",
+                    )
+                }
+                db.execSQL("DROP TABLE AppLimit")
+            }
+        }
     }
 }

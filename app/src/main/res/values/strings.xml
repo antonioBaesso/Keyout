@@ -131,12 +131,19 @@
     <string name="password_changed">Senha alterada</string>
     <string name="password_changed_text">Use a nova senha a partir de agora. O código de recuperação continua o mesmo.</string>
     <string name="uninstall_text">Enquanto for o Device Owner, o Keyout não pode ser desinstalado. Para desinstalar, primeiro toque em “Remover controle”, no fim desta tela.</string>
-    <string name="limit_days">Dias em que o limite vale</string>
-    <string name="limit_days_text">Nos outros dias o app fica livre e o uso não conta para o limite.</string>
+    <string name="limit_days">Dias em que este tempo vale</string>
     <string name="limit_days_none">Escolha pelo menos um dia.</string>
     <string name="days_every">Todos os dias</string>
     <string name="days_weekdays">Seg a sex</string>
     <string name="days_weekend">Sáb e dom</string>
     <string name="limit_free_today">Livre hoje</string>
-    <string name="limit_schedule">Limite de %1$d min: %2$s</string>
+    <string name="limit_schedule">%1$s: %2$d min</string>
+    <string name="limit_free_days">Livre, sem contar o tempo: %1$s</string>
+    <string name="limit_no_free_days">Nenhum dia livre.</string>
+    <string name="limit_minutes_missing">Falta escolher o tempo</string>
+    <string name="limit_without_days">%1$s min, sem nenhum dia</string>
+    <string name="add_time">Outro tempo para outros dias</string>
+    <string name="edit_time">Editar</string>
+    <string name="remove_time">Remover este tempo</string>
+    <string name="open_time">configurar o tempo</string>
 </resources>

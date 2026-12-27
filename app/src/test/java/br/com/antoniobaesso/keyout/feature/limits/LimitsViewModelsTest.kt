@@ -59,7 +59,7 @@ class LimitsViewModelsTest {
         viewModel.edit("chrome")
         viewModel.save(Limit(30)) { saved++ }
         advanceUntilIdle()
-        assertEquals(30, viewModel.state.value.status.apps["chrome"]!!.limit.minutes)
+        assertEquals(Limit(30), viewModel.state.value.status.apps["chrome"]!!.limit)
         assertNull(viewModel.state.value.editing)
 
         viewModel.edit("chrome")
@@ -67,6 +67,21 @@ class LimitsViewModelsTest {
         advanceUntilIdle()
         assertTrue(viewModel.state.value.status.apps.isEmpty())
         assertEquals(2, saved)
+    }
+
+    @Test
+    fun `o rascunho fica guardado e nao passa para outro app`() = runTest {
+        enforcer.setLimit("chrome", 30)
+        val viewModel = LimitsViewModel(enforcer)
+        viewModel.edit("youtube")
+        viewModel.changeDraft(viewModel.state.value.draft.withMinutes("90"))
+        advanceUntilIdle()
+        assertEquals(Limit(90), viewModel.state.value.draft.toLimit())
+
+        viewModel.closeEditor()
+        viewModel.edit("chrome")
+        advanceUntilIdle()
+        assertEquals(Limit(30), viewModel.state.value.draft.toLimit())
     }
 
     @Test

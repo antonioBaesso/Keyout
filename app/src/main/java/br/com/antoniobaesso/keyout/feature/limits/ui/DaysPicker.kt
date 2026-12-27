@@ -16,7 +16,7 @@ import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
 
-/** Dias em que o limite vale: atalhos e um chip por dia. */
+/** Dias em que um tempo vale: atalhos e um chip por dia. */
 @Composable
 fun DaysPicker(days: Set<DayOfWeek>, onChange: (Set<DayOfWeek>) -> Unit, enabled: Boolean) {
     val locale = LocalLocale.current.platformLocale
@@ -41,11 +41,13 @@ fun DaysPicker(days: Set<DayOfWeek>, onChange: (Set<DayOfWeek>) -> Unit, enabled
                 )
             }
         }
-        Text(
-            stringResource(if (days.isEmpty()) R.string.limit_days_none else R.string.limit_days_text),
-            style = MaterialTheme.typography.bodySmall,
-            color = if (days.isEmpty()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (days.isEmpty()) {
+            Text(
+                stringResource(R.string.limit_days_none),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
     }
 }
 

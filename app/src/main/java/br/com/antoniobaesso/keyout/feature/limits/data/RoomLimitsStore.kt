@@ -15,17 +15,15 @@ class RoomLimitsStore @Inject constructor(
     /** Pacotes sem nome já consultados neste processo: são partes do sistema, sem ícone. */
     private val nameless = mutableSetOf<String>()
 
-    override suspend fun limits() = dao.limits().associate { it.packageName to Limit(it.minutes, daysOf(it.days)) }
+    override suspend fun limits() = dao.limits().groupBy { it.packageName }.mapValues { (_, days) ->
+        Limit(days.associate { DayOfWeek.of(it.weekday) to it.minutes })
+    }
 
     override suspend fun setLimit(packageName: String, limit: Limit?) = if (limit == null) {
         dao.deleteLimit(packageName)
     } else {
-        dao.saveLimit(AppLimit(packageName, limit.minutes, limit.days.sumOf { it.bit }))
+        dao.replaceLimit(packageName, limit.minutes.map { (day, minutes) -> DayLimit(packageName, day.value, minutes) })
     }
-
-    private fun daysOf(bits: Int) = DayOfWeek.entries.filter { bits and it.bit != 0 }.toSet()
-
-    private val DayOfWeek.bit get() = 1 shl ordinal
 
     override suspend fun extraMs(day: String) = dao.extra(day).associate { it.packageName to it.extraMs }
 

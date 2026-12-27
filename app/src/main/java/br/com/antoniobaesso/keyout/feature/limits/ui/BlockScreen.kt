@@ -41,7 +41,7 @@ import br.com.antoniobaesso.keyout.core.ui.SoftButton
 import br.com.antoniobaesso.keyout.core.ui.SoftOutlinedButton
 import br.com.antoniobaesso.keyout.core.ui.appName
 import br.com.antoniobaesso.keyout.core.ui.formatWait
-import br.com.antoniobaesso.keyout.feature.limits.domain.LimitEnforcer
+import br.com.antoniobaesso.keyout.feature.limits.domain.Limit
 
 private val EXTRA_OPTIONS = listOf(5, 15, 30, 60)
 private val BIG_BUTTON = 64.dp
@@ -65,7 +65,7 @@ private fun BlockScreen(
     val selected = state.selected
     val password = remember(selected) { TextFieldState() }
     var minutes by rememberSaveable { mutableStateOf("15") }
-    val chosen = minutes.toIntOrNull()?.takeIf { it in LimitEnforcer.MINUTES }
+    val chosen = minutes.toIntOrNull()?.takeIf { it in Limit.MINUTES }
     Scaffold { insets ->
         EnterAnimation(Modifier.fillMaxSize().padding(insets)) {
             Column(
