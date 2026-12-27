@@ -9,8 +9,11 @@ data class UsageEvent(val timeMs: Long, val kind: Kind, val packageName: String 
         /** A tela apagou ou o aparelho desligou: nada mais está em uso. */
         AllClosed,
 
-        /** O Android avisou que o app aberto está bloqueado. Não diz qual. */
-        BlockedNotice,
+        /** O Android está avisando que o app tocado está bloqueado. Não diz qual. */
+        BlockedNoticeShown,
+
+        /** O aviso saiu da frente. */
+        BlockedNoticeClosed,
     }
 }
 
@@ -32,7 +35,8 @@ class UsageTracker(
     private val openSince = mutableMapOf<String, Long>()
     private val totals = base.toMutableMap()
     private var recent = emptySet<UsageEvent>()
-    private var notice = false
+    private var noticeClosedAtMs: Long? = null
+    private var allClosedAtMs: Long? = null
 
     val open: Set<String> get() = openSince.keys.toSet()
 
@@ -59,9 +63,14 @@ class UsageTracker(
             }
             UsageEvent.Kind.AllClosed -> {
                 visible.clear()
+                noticeClosedAtMs = null // o aviso saiu porque a tela apagou
+                allClosedAtMs = event.timeMs
                 open.forEach { close(it, event.timeMs) }
             }
-            UsageEvent.Kind.BlockedNotice -> notice = true
+            UsageEvent.Kind.BlockedNoticeShown -> noticeClosedAtMs = null
+            UsageEvent.Kind.BlockedNoticeClosed -> if (event.timeMs >= countFromMs && !isScreenOffAt(event.timeMs)) {
+                noticeClosedAtMs = event.timeMs
+            }
         }
     }
 
@@ -76,11 +85,26 @@ class UsageTracker(
     fun restart(day: Day, fromMs: Long, base: Map<String, Long>) = UsageTracker(day, fromMs, base).also {
         it.visible += visible
         openSince.keys.forEach { app -> it.openSince[app] = fromMs }
-        it.notice = notice
     }
 
-    /** Se houve aviso de app bloqueado desde a última chamada. */
-    fun takeNotice(): Boolean = notice.also { notice = false }
+    /**
+     * Se um aviso de app bloqueado foi fechado desde a última resposta positiva. Espera [NOTICE_SETTLE_MS] porque
+     * girar a tela fecha e reabre o aviso, e apagá-la também o fecha.
+     */
+    fun takeNotice(nowMs: Long): Boolean {
+        val closedAt = noticeClosedAtMs ?: return false
+        if (nowMs - closedAt < NOTICE_SETTLE_MS) return false
+        noticeClosedAtMs = null
+        return true
+    }
+
+    /** Descarta avisos antigos, de antes de o monitoramento começar. */
+    fun dropNotice() {
+        noticeClosedAtMs = null
+    }
+
+    /** O fechamento pode ser registrado logo depois de a tela apagar. */
+    private fun isScreenOffAt(timeMs: Long) = allClosedAtMs?.let { timeMs - it in 0..NOTICE_SETTLE_MS } == true
 
     private fun Visible?.isReplacedAt(timeMs: Long) =
         this?.resumedAtMs != null && leaving && timeMs - resumedAtMs < REPLACE_MS
@@ -93,8 +117,10 @@ class UsageTracker(
     private fun insideDay(fromMs: Long, toMs: Long) =
         (toMs.coerceAtMost(day.endMs) - fromMs.coerceAtLeast(maxOf(day.startMs, countFromMs))).coerceAtLeast(0)
 
-    private companion object {
+    companion object {
         /** A cópia antiga para logo depois de a nova aparecer. */
-        const val REPLACE_MS = 10_000L
+        private const val REPLACE_MS = 10_000L
+
+        const val NOTICE_SETTLE_MS = 500L
     }
 }

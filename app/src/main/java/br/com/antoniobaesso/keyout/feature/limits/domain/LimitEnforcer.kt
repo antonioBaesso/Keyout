@@ -4,12 +4,12 @@ import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.DeviceController
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.PolicyLock
 import br.com.antoniobaesso.keyout.feature.guardian.domain.AuthResult
 import br.com.antoniobaesso.keyout.feature.guardian.domain.GuardianAuth
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.abs
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 data class AppTime(
     val packageName: String,
@@ -33,7 +33,7 @@ data class Check(
     val status: LimitsStatus,
     /** App que estava em uso e acabou de ser bloqueado. */
     val interrupted: String? = null,
-    /** Alguém tocou em um app bloqueado. */
+    /** Alguém tocou em um app bloqueado e já fechou o aviso do Android. */
     val blockedAppTapped: Boolean = false,
     val nextInMs: Long,
     /** Falha que não impediu o bloqueio, como não conseguir gravar o uso. Será tentada de novo. */
@@ -144,7 +144,7 @@ class LimitEnforcer @Inject constructor(
         return Check(
             status = status,
             interrupted = (toBlock - refused).firstOrNull { it in open },
-            blockedAppTapped = tracker?.takeNotice() == true && status.blocked.isNotEmpty(),
+            blockedAppTapped = tracker?.takeNotice(now) == true && status.blocked.isNotEmpty(),
             nextInMs = nextInMs(status),
             problem = problem,
         )
@@ -205,7 +205,7 @@ class LimitEnforcer @Inject constructor(
         val from = (saved?.untilMs ?: day.startMs).coerceIn(day.startMs, maxOf(day.startMs, now))
         return UsageTracker(day, from, saved?.usedMs.orEmpty()).also {
             it.add(usage.events(from - LOOKBACK_MS, now))
-            if (tracker == null) it.takeNotice() // avisos antigos, de antes de o serviço iniciar
+            if (tracker == null) it.dropNotice()
         }
     }
 

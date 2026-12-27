@@ -8,9 +8,9 @@ import android.os.Process
 import br.com.antoniobaesso.keyout.feature.limits.domain.UsageEvent
 import br.com.antoniobaesso.keyout.feature.limits.domain.UsageSource
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
 
 class SystemUsageSource @Inject constructor(
     @param:ApplicationContext private val context: Context,
@@ -36,15 +36,10 @@ class SystemUsageSource @Inject constructor(
     }
 
     private fun UsageEvents.Event.kind(): UsageEvent.Kind? = when (eventType) {
-        // Aviso do Android ao tocar em um app suspenso pelo Device Owner. O nome da classe não é API
-        // pública: se mudar, a tela de senha ainda abre pela notificação do Keyout.
         UsageEvents.Event.ACTIVITY_RESUMED ->
-            if (className.orEmpty().endsWith(".ActionDisabledByAdminDialog")) {
-                UsageEvent.Kind.BlockedNotice
-            } else {
-                UsageEvent.Kind.Resumed
-            }
-        UsageEvents.Event.ACTIVITY_PAUSED -> UsageEvent.Kind.Paused
+            if (isBlockedNotice()) UsageEvent.Kind.BlockedNoticeShown else UsageEvent.Kind.Resumed
+        UsageEvents.Event.ACTIVITY_PAUSED ->
+            if (isBlockedNotice()) UsageEvent.Kind.BlockedNoticeClosed else UsageEvent.Kind.Paused
         UsageEvents.Event.ACTIVITY_STOPPED -> UsageEvent.Kind.Stopped
         UsageEvents.Event.SCREEN_NON_INTERACTIVE,
         UsageEvents.Event.DEVICE_SHUTDOWN,
@@ -52,4 +47,10 @@ class SystemUsageSource @Inject constructor(
         -> UsageEvent.Kind.AllClosed
         else -> null
     }
+
+    /**
+     * Aviso do Android ao tocar em um app suspenso pelo Device Owner. O nome da classe não é API pública: se
+     * mudar, a tela de senha ainda abre pela notificação do Keyout.
+     */
+    private fun UsageEvents.Event.isBlockedNotice() = className.orEmpty().endsWith(".ActionDisabledByAdminDialog")
 }

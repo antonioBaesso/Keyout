@@ -307,14 +307,14 @@ class LimitEnforcerTest {
     @Test
     fun `avisa quando tocam em um app bloqueado`() = runTest {
         enforcer.setLimit("chrome", 10)
-        usage.events += event(clock.wall, Kind.BlockedNotice)
+        usage.events += event(clock.wall, Kind.BlockedNoticeClosed)
         clock.advance(1000)
         assertFalse("nada bloqueado por tempo", enforcer.check().blockedAppTapped)
 
         open("chrome")
         clock.advance(10 * MINUTE)
         enforcer.check()
-        usage.events += event(clock.wall, Kind.BlockedNotice)
+        usage.events += event(clock.wall, Kind.BlockedNoticeClosed)
         clock.advance(1000)
         assertTrue(enforcer.check().blockedAppTapped)
         assertFalse(enforcer.check().blockedAppTapped)

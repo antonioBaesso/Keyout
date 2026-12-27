@@ -92,11 +92,42 @@ class UsageTrackerTest {
         assertEquals(1000L + 3000L, tracker.usedMs(start + 5000)["a"])
     }
 
-    @Test
-    fun `o aviso de bloqueio e entregue uma vez`() {
-        tracker.add(listOf(event(start, Kind.BlockedNotice)))
+    private val settled = UsageTracker.NOTICE_SETTLE_MS
 
-        assertTrue(tracker.takeNotice())
-        assertFalse(tracker.takeNotice())
+    @Test
+    fun `o aviso de bloqueio e entregue uma vez e so depois de fechado`() {
+        tracker.add(listOf(event(start, Kind.BlockedNoticeShown)))
+        assertFalse(tracker.takeNotice(start + 5000))
+
+        tracker.add(listOf(event(start + 6000, Kind.BlockedNoticeClosed)))
+        assertFalse(tracker.takeNotice(start + 6000 + settled - 1))
+        assertTrue(tracker.takeNotice(start + 6000 + settled))
+        assertFalse(tracker.takeNotice(start + 9000))
+    }
+
+    @Test
+    fun `girar a tela com o aviso aberto nao conta como fechar`() {
+        tracker.add(listOf(event(start, Kind.BlockedNoticeShown), event(start + 1000, Kind.BlockedNoticeClosed)))
+        assertFalse(tracker.takeNotice(start + 1050)) // conferência entre fechar e reabrir
+        tracker.add(listOf(event(start + 1100, Kind.BlockedNoticeShown)))
+        assertFalse(tracker.takeNotice(start + 5000))
+    }
+
+    @Test
+    fun `apagar a tela com o aviso aberto nao conta como fechar`() {
+        tracker.add(listOf(event(start + 1000, Kind.BlockedNoticeClosed), event(start + 1100, Kind.AllClosed)))
+        assertFalse(tracker.takeNotice(start + 5000))
+        tracker.add(listOf(event(start + 6000, Kind.AllClosed), event(start + 6100, Kind.BlockedNoticeClosed)))
+        assertFalse(tracker.takeNotice(start + 9000))
+    }
+
+    @Test
+    fun `aviso anterior a mudanca de hora nao e entregue de novo`() {
+        val closed = event(start + 1000, Kind.BlockedNoticeClosed)
+        tracker.add(listOf(closed))
+        assertTrue(tracker.takeNotice(start + 2000))
+        val restarted = tracker.restart(day(1), start + 2000, emptyMap())
+        restarted.add(listOf(closed))
+        assertFalse(restarted.takeNotice(start + 5000))
     }
 }

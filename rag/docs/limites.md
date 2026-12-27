@@ -4,7 +4,7 @@
 1. A lista mostra o ícone e o nome de cada app, sem o nome do pacote.
 2. O responsável define o tempo máximo por dia de um app, de 1 a 1440 minutos, e pode alterar ou remover.
 3. Ao atingir o limite, o app é suspenso e a tela de senha aparece por cima dele.
-4. Tocar no app bloqueado abre a tela de senha. A senha certa soma os minutos escolhidos, libera e abre o app.
+4. Tocar no app bloqueado mostra o aviso do Android e, ao fechá-lo, a tela de senha. A senha certa soma os minutos escolhidos, libera e abre o app.
 5. Senha errada não libera e segue a mesma espera progressiva do desbloqueio.
 6. O bloqueio continua depois de reiniciar. O uso e o tempo extra zeram à meia-noite, no horário local.
 7. "Remover controle" reativa os apps e desfaz as políticas do monitoramento.
@@ -26,7 +26,9 @@
 - O bloqueio é `setPackagesSuspended`. A tela de senha (`BlockActivity`) é só a forma de pedir mais tempo.
 - O Android mostra um aviso próprio ao tocar em app suspenso e não informa qual app foi. O serviço percebe
   o aviso pelo nome da classe (`ActionDisabledByAdminDialog`, visto na API 37; não é API pública) e abre a
-  `BlockActivity`. Com mais de um app bloqueado, ela pergunta qual. Se o aviso não for reconhecido em outro
+  `BlockActivity` só depois que ele é fechado. Não há API pública para tirar esse aviso.
+  Ele é o mesmo de qualquer bloqueio do administrador: fechá-lo em "Data e hora" ou em um app suspenso
+  manualmente também abre a tela de senha se houver app bloqueado por tempo. Com mais de um app bloqueado, ela pergunta qual. Se o aviso não for reconhecido em outro
   fabricante, o caminho é a notificação do Keyout.
 - `PolicyLock` impede que o serviço suspenda um app de novo durante a saída de emergência.
 
