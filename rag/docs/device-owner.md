@@ -1,6 +1,7 @@
 # Device Owner: instalar, remover e testar
 
-Use só em emulador, sem contas. Nenhuma restrição DISALLOW_* é ativada nesta etapa.
+Use só em emulador, sem contas. A única restrição DISALLOW_* é a de data e hora, e só
+enquanto houver limites (veja `limites.md`).
 O build de debug é `testOnly`, por isso a instalação exige `-t`.
 
 ## Instalar e ativar
@@ -12,6 +13,10 @@ adb shell dpm set-device-owner br.com.antoniobaesso.keyout/.AdminReceiver
 
 ## Remover o Device Owner
 Caminho normal: no app, "Remover controle", que pede a senha do responsável. Ele reativa os apps, libera a desinstalação e só então remove.
+No fim, oferece desinstalar o Keyout.
+
+O Android recusa desinstalar qualquer Device Owner, por isso não há opção para bloquear a desinstalação: a aba
+Configurações só explica que é preciso remover o controle antes.
 
 Plano B, só no build de debug (`testOnly`):
 ```bash
@@ -35,7 +40,7 @@ adb shell dpm list-owners
 adb shell dumpsys package $APP | grep "User 0:"          # suspended=true
 adb shell monkey -p $APP -c android.intent.category.LAUNCHER 1
 #    Toque em "Reativar" e repita: suspended=false e o Chrome abre
-# 3. Ligue "Bloquear desinstalação do Keyout"
+# 3. Com o Keyout como Device Owner, a desinstalação é recusada
 adb uninstall $PKG                                       # Failure [DELETE_FAILED_DEVICE_POLICY_MANAGER]
 # 4. Suspenda o Chrome, toque em "Remover controle" e confirme
 adb shell dpm list-owners                                # sem o Keyout
@@ -58,6 +63,10 @@ adb shell am instrument -w -r br.com.antoniobaesso.keyout.test/androidx.test.run
 - Sem a senha e sem o código de recuperação, não há saída pelo app. No debug resta o plano B; no
   release, nenhuma. O mesmo vale se o arquivo da senha for danificado: o app se recusa a criar outra.
 - Com o armazenamento cheio, nem a senha certa entra: toda tentativa precisa ser gravada antes.
+- Em Configurações, "Alterar senha" pede a senha atual e mantém o código de recuperação.
 - A espera por tentativas erradas usa o tempo desde a inicialização, não a data e hora. Se o aparelho
   reiniciar durante a espera, ela recomeça.
+- O PBKDF2 (600 mil iterações) é calculado com `Mac`, em código nativo, e não com `SecretKeyFactory`, que no
+  Android é Java. O hash é idêntico. No emulador (API 37), conferir a senha caiu de 2,4 s para 1,4 s.
+- As telas só têm animação de entrada: uma transição de saída deixaria a área do responsável visível ao bloquear.
 - `FLAG_SECURE` deixa as capturas de tela pretas. Para automatizar, use `uiautomator dump`.

@@ -6,8 +6,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import br.com.antoniobaesso.keyout.core.ui.KeyoutTheme
-import br.com.antoniobaesso.keyout.feature.devicecontrol.ui.DeviceControlRoute
 import br.com.antoniobaesso.keyout.feature.guardian.ui.GuardianGate
 import br.com.antoniobaesso.keyout.feature.guardian.ui.GuardianViewModel
 import dagger.hilt.android.AndroidEntryPoint
@@ -23,7 +26,17 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             KeyoutTheme {
-                GuardianGate(guardian) { DeviceControlRoute() }
+                // Fora do GuardianGate: ao voltar e informar a senha, a mesma aba continua aberta.
+                var tab by rememberSaveable { mutableStateOf(KeyoutTab.Apps) }
+                GuardianGate(guardian) {
+                    KeyoutTabs(
+                        tab = tab,
+                        onTab = { tab = it },
+                        startMonitoring = { MonitorService.start(this) },
+                        beforeSettings = guardian::onSettingsOpened,
+                        onChangePassword = guardian::openPasswordChange,
+                    )
+                }
             }
         }
     }
@@ -31,6 +44,12 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         guardian.onAppShown()
+        MonitorService.start(this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        guardian.onAppResumed()
     }
 
     override fun onStop() {

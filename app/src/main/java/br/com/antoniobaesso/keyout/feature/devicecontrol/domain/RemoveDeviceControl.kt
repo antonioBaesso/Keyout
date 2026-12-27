@@ -13,12 +13,14 @@ sealed interface RemovalResult {
 }
 
 /**
- * Saída de emergência, protegida pela senha do responsável. Desfaz e confere cada política antes de remover o Device Owner, porque
+ * Saída de emergência, protegida pela senha do responsável. Desfaz as
+ * políticas, conferindo as que prenderiam o aparelho (suspensão e desinstalação), antes de remover o Device Owner, porque
  * depois disso o Keyout não tem mais permissão para desfazer o que tiver sobrado.
  */
 class RemoveDeviceControl @Inject constructor(
     private val controller: DeviceController,
     private val auth: GuardianAuth,
+    private val lock: PolicyLock,
 ) {
     suspend operator fun invoke(password: String): RemovalResult {
         when (val result = auth.verify(password)) {
@@ -27,6 +29,11 @@ class RemoveDeviceControl @Inject constructor(
             is AuthResult.Wait -> return RemovalResult.Wait(result.remainingMs)
         }
 
+        // Sem a trava, o monitoramento poderia suspender um app de novo logo antes de o controle acabar.
+        return lock.withLock { undoPolicies() }.also { lock.notifyChange() }
+    }
+
+    private suspend fun undoPolicies(): RemovalResult {
         val suspended = controller.suspendedPackages()
         // Vale a resposta do sistema: um app suspenso também por terceiros continua suspenso, e isso
         // não pode prender o responsável no modo Device Owner.
@@ -36,6 +43,7 @@ class RemoveDeviceControl @Inject constructor(
         controller.setUninstallBlocked(false)
         if (controller.isUninstallBlocked()) return RemovalResult.UninstallStillBlocked
 
+        controller.setMonitoringPolicies(false)
         controller.clearDeviceOwner()
         return RemovalResult.Removed
     }

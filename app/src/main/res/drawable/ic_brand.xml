@@ -1,0 +1,19 @@
+<!-- O cadeado do ícone, sem a margem e com a chave vazada. Já tem as cores: não aplicar tint. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="56"
+    android:viewportHeight="56">
+    <group
+        android:translateX="-26"
+        android:translateY="-25.5">
+    <path
+        android:strokeWidth="6"
+        android:strokeColor="#FFFFFFFF"
+        android:pathData="M43,49v-6a11,11 0,0 1,22 0v6" />
+    <path
+        android:fillColor="#FFDDFB7F"
+        android:fillType="evenOdd"
+        android:pathData="M42,49h24a8,8 0,0 1,8 8v14a8,8 0,0 1,-8 8h-24a8,8 0,0 1,-8 -8v-14a8,8 0,0 1,8 -8zM53.26,62.25H67.5V70h-3.5V65.75h-3V69h-3.5V65.75H53.26A6.5,6.5 0,1 1,53.26 62.25zM47,61.25a2.75,2.75 0,1 0,0 5.5a2.75,2.75 0,1 0,0 -5.5z" />
+    </group>
+</vector>

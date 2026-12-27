@@ -1,5 +1,6 @@
 package br.com.antoniobaesso.keyout.feature.devicecontrol
 
+import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.PolicyLock
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.RemoveDeviceControl
 import br.com.antoniobaesso.keyout.feature.devicecontrol.ui.DeviceControlMessage
 import br.com.antoniobaesso.keyout.feature.devicecontrol.ui.DeviceControlViewModel
@@ -9,8 +10,8 @@ import br.com.antoniobaesso.keyout.feature.guardian.setUp
 import br.com.antoniobaesso.keyout.feature.guardian.testAuth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -27,7 +28,7 @@ import org.junit.Test
 class DeviceControlViewModelTest {
     private val controller = FakeDeviceController()
     private val auth = testAuth().also { runBlocking { it.setUp() } }
-    private val viewModel by lazy { DeviceControlViewModel(controller, RemoveDeviceControl(controller, auth)) }
+    private val viewModel by lazy { DeviceControlViewModel(controller, RemoveDeviceControl(controller, auth, PolicyLock())) }
     private val state get() = viewModel.state.value
 
     @Before
@@ -153,24 +154,5 @@ class DeviceControlViewModelTest {
         assertEquals(DeviceControlMessage.Wait(30_000), state.message)
         assertTrue(controller.calls.isEmpty())
         assertTrue(state.status!!.isDeviceOwner)
-    }
-
-    @Test
-    fun `bloqueia a desinstalacao e confirma com o sistema`() = runTest {
-        viewModel.setUninstallBlocked(true)
-        advanceUntilIdle()
-
-        assertNull(state.message)
-        assertTrue(state.status!!.uninstallBlocked)
-    }
-
-    @Test
-    fun `avisa quando o sistema nao confirma o bloqueio da desinstalacao`() = runTest {
-        controller.ignoresBlock = true
-        viewModel.setUninstallBlocked(true)
-        advanceUntilIdle()
-
-        assertEquals(DeviceControlMessage.UninstallNotConfirmed, state.message)
-        assertFalse(state.status!!.uninstallBlocked)
     }
 }

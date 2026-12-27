@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 11. A senha do responsável não sai do aparelho nem volta por uma restauração. -->
+<!-- Android 11. A senha do responsável, os limites e o uso não saem do aparelho nem voltam por uma restauração. -->
 <full-backup-content>
     <exclude domain="sharedpref" path="guardian_auth.xml" />
+    <exclude domain="database" path="keyout.db" />
+    <exclude domain="database" path="keyout.db-wal" />
+    <exclude domain="database" path="keyout.db-shm" />
 </full-backup-content>

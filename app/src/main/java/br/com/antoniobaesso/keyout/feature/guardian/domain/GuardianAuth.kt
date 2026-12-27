@@ -1,9 +1,13 @@
 package br.com.antoniobaesso.keyout.feature.guardian.domain
 
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 sealed interface AuthResult {
     data object Ok : AuthResult
@@ -48,6 +52,17 @@ class GuardianAuth @Inject constructor(
         attempt(configured(), Counter.Password, password)
     }
 
+    /** Troca a senha e mantém o código de recuperação. Uma senha atual errada conta como tentativa. */
+    suspend fun changePassword(current: String, new: String): AuthResult = mutex.withLock {
+        require(new.length >= MIN_PASSWORD_LENGTH) { "Senha curta demais" }
+        attempt(configured(), Counter.Password, current).also {
+            if (it == AuthResult.Ok) {
+                val changed = configured().copy(password = hasher.hash(new))
+                withContext(NonCancellable) { store.save(changed) }
+            }
+        }
+    }
+
     suspend fun prepareSetup(password: String): PendingCredentials = mutex.withLock {
         check(store.read() == null) { "A senha já foi criada" }
         pending(password, authorizedBy = null)
@@ -82,7 +97,11 @@ class GuardianAuth @Inject constructor(
     private suspend fun pending(password: String, authorizedBy: SecretHash?): PendingCredentials {
         require(password.length >= MIN_PASSWORD_LENGTH) { "Senha curta demais" }
         val code = RecoveryCode.generate()
-        val record = GuardianRecord(hasher.hash(password), hasher.hash(RecoveryCode.normalize(code.value)))
+        // Cada hash é lento de propósito: os dois juntos levam quase o tempo de um.
+        val record = coroutineScope {
+            val passwordHash = async { hasher.hash(password) }
+            GuardianRecord(recovery = hasher.hash(RecoveryCode.normalize(code.value)), password = passwordHash.await())
+        }
         return Pending(code, record, authorizedBy)
     }
 

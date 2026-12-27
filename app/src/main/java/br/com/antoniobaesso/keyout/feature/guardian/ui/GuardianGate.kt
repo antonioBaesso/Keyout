@@ -1,7 +1,7 @@
 package br.com.antoniobaesso.keyout.feature.guardian.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
@@ -10,15 +10,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.res.stringResource
@@ -26,7 +25,14 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.antoniobaesso.keyout.R
+import br.com.antoniobaesso.keyout.core.ui.AppCard
+import br.com.antoniobaesso.keyout.core.ui.BrandBar
+import br.com.antoniobaesso.keyout.core.ui.CardTitle
+import br.com.antoniobaesso.keyout.core.ui.EnterAnimation
 import br.com.antoniobaesso.keyout.core.ui.SecretField
+import br.com.antoniobaesso.keyout.core.ui.SoftButton
+import br.com.antoniobaesso.keyout.core.ui.SoftOutlinedButton
+import br.com.antoniobaesso.keyout.core.ui.SoftTextButton
 import br.com.antoniobaesso.keyout.core.ui.formatWait
 import br.com.antoniobaesso.keyout.feature.guardian.domain.GuardianAuth
 import br.com.antoniobaesso.keyout.feature.guardian.domain.Secret
@@ -42,6 +48,9 @@ fun GuardianGate(viewModel: GuardianViewModel, content: @Composable () -> Unit) 
         is GuardianScreen.ShowCode -> CodeScreen(screen.code, state.working, viewModel::confirmCode)
         GuardianScreen.Locked -> LockedScreen(state, viewModel::unlock, viewModel::openRecovery)
         GuardianScreen.Recover -> RecoverScreen(state, viewModel::recover, viewModel::closeRecovery)
+        GuardianScreen.ChangePassword ->
+            ChangePasswordScreen(state, viewModel::changePassword, viewModel::closePasswordChange)
+        GuardianScreen.PasswordChanged -> PasswordChangedScreen(viewModel::closePasswordChange)
         is GuardianScreen.Failed -> FailedScreen(screen.damaged, viewModel::load)
     }
 }
@@ -56,7 +65,7 @@ private fun CreateScreen(state: GuardianUiState, onCreate: (String, String) -> U
         SecretField(password, stringResource(R.string.password), !state.working)
         SecretField(confirmation, stringResource(R.string.password_repeat), !state.working)
         Feedback(state)
-        Button({ onCreate(password.text.toString(), confirmation.text.toString()) }, enabled = !state.working) {
+        SoftButton({ onCreate(password.text.toString(), confirmation.text.toString()) }, enabled = !state.working) {
             Text(stringResource(R.string.create_action))
         }
     }
@@ -69,7 +78,7 @@ private fun CodeScreen(code: Secret, working: Boolean, onConfirm: () -> Unit) {
         Title(stringResource(R.string.code_title))
         Text(code.value, style = MaterialTheme.typography.headlineSmall, fontFamily = FontFamily.Monospace)
         Text(stringResource(R.string.code_text))
-        Button(onConfirm, enabled = !working) { Text(stringResource(R.string.code_action)) }
+        SoftButton(onConfirm, enabled = !working) { Text(stringResource(R.string.code_action)) }
     }
 }
 
@@ -81,14 +90,14 @@ private fun LockedScreen(state: GuardianUiState, onUnlock: (String) -> Unit, onF
         Title(stringResource(R.string.locked_title))
         SecretField(password, stringResource(R.string.password), enabled)
         Feedback(state)
-        Button(
+        SoftButton(
             onClick = {
                 onUnlock(password.text.toString())
                 password.clearText()
             },
             enabled = enabled && password.text.isNotEmpty(),
         ) { Text(stringResource(R.string.unlock)) }
-        TextButton(onForgot, enabled = !state.working) { Text(stringResource(R.string.forgot)) }
+        SoftTextButton(onForgot, enabled = !state.working) { Text(stringResource(R.string.forgot)) }
     }
 }
 
@@ -105,11 +114,52 @@ private fun RecoverScreen(state: GuardianUiState, onRecover: (String, String, St
         SecretField(password, stringResource(R.string.new_password), enabled)
         SecretField(confirmation, stringResource(R.string.password_repeat), enabled)
         Feedback(state)
-        Button(
+        SoftButton(
             onClick = { onRecover(code.text.toString(), password.text.toString(), confirmation.text.toString()) },
             enabled = enabled && code.text.isNotEmpty(),
         ) { Text(stringResource(R.string.recover_action)) }
-        TextButton(onBack, enabled = !state.working) { Text(stringResource(R.string.cancel)) }
+        SoftTextButton(onBack, enabled = !state.working) { Text(stringResource(R.string.cancel)) }
+    }
+}
+
+/** Cartão da aba Configurações. */
+@Composable
+fun PasswordCard(onChange: () -> Unit) {
+    AppCard {
+        CardTitle(stringResource(R.string.password), R.drawable.ic_lock)
+        Text(stringResource(R.string.change_password_text))
+        SoftOutlinedButton(onChange) { Text(stringResource(R.string.change_password)) }
+    }
+}
+
+@Composable
+private fun ChangePasswordScreen(state: GuardianUiState, onChange: (String, String, String) -> Unit, onBack: () -> Unit) {
+    val current = remember { TextFieldState() }
+    val password = remember { TextFieldState() }
+    val confirmation = remember { TextFieldState() }
+    val enabled = !state.working && state.waitMs == 0L
+    BackHandler(onBack = onBack)
+    Form {
+        Title(stringResource(R.string.change_password))
+        SecretField(current, stringResource(R.string.current_password), enabled)
+        SecretField(password, stringResource(R.string.new_password), enabled)
+        SecretField(confirmation, stringResource(R.string.password_repeat), enabled)
+        Feedback(state)
+        SoftButton(
+            onClick = { onChange(current.text.toString(), password.text.toString(), confirmation.text.toString()) },
+            enabled = enabled && current.text.isNotEmpty(),
+        ) { Text(stringResource(R.string.change_password_action)) }
+        SoftTextButton(onBack, enabled = !state.working) { Text(stringResource(R.string.cancel)) }
+    }
+}
+
+@Composable
+private fun PasswordChangedScreen(onDone: () -> Unit) {
+    BackHandler(onBack = onDone)
+    Form {
+        Title(stringResource(R.string.password_changed))
+        Text(stringResource(R.string.password_changed_text))
+        SoftButton(onDone) { Text(stringResource(R.string.ok)) }
     }
 }
 
@@ -117,18 +167,18 @@ private fun RecoverScreen(state: GuardianUiState, onRecover: (String, String, St
 private fun FailedScreen(damaged: Boolean, onRetry: () -> Unit) {
     Form {
         Title(stringResource(if (damaged) R.string.guardian_damaged else R.string.guardian_failed))
-        Button(onRetry) { Text(stringResource(R.string.check_again)) }
+        SoftButton(onRetry) { Text(stringResource(R.string.check_again)) }
     }
 }
 
 @Composable
 private fun Form(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Scaffold { insets ->
-        Column(
-            modifier = modifier.fillMaxSize().padding(insets).imePadding()
-                .verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) { content() }
+    Scaffold(topBar = { BrandBar() }) { insets ->
+        EnterAnimation(modifier.fillMaxSize().padding(insets).imePadding()) {
+            Column(
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            ) { AppCard(Modifier.animateContentSize()) { content() } }
+        }
     }
 }
 

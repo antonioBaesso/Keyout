@@ -7,8 +7,11 @@ class GuardianRecord(
     val passwordRetry: RetryState = RetryState(),
     val recoveryRetry: RetryState = RetryState(),
 ) {
-    fun copy(passwordRetry: RetryState = this.passwordRetry, recoveryRetry: RetryState = this.recoveryRetry) =
-        GuardianRecord(password, recovery, passwordRetry, recoveryRetry)
+    fun copy(
+        password: SecretHash = this.password,
+        passwordRetry: RetryState = this.passwordRetry,
+        recoveryRetry: RetryState = this.recoveryRetry,
+    ) = GuardianRecord(password, recovery, passwordRetry, recoveryRetry)
 }
 
 open class GuardianStoreException(message: String, cause: Throwable? = null) : RuntimeException(message, cause)

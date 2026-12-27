@@ -6,7 +6,8 @@ de uso por app, bloqueia o app quando o tempo acaba e consulta o histórico. A c
 pode configurar, parar nem desinstalar o Keyout.
 
 ## Funcionalidades
-1. Senha do responsável para abrir o app (pedida sempre que ele volta ao primeiro plano).
+1. Senha do responsável para abrir o app (pedida sempre que ele volta ao primeiro plano,
+   exceto na volta, em até 1 minuto, de uma tela de configurações aberta pelo próprio Keyout).
 2. Escolher apps e definir o limite diário de cada um.
 3. Monitorar o tempo de uso e salvar por dia e por app.
 4. Calendário mostrando, em cada dia, quais apps foram usados e por quanto tempo.

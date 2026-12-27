@@ -3,12 +3,14 @@ package br.com.antoniobaesso.keyout.feature.guardian.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.antoniobaesso.keyout.feature.guardian.domain.AuthResult
+import br.com.antoniobaesso.keyout.feature.guardian.domain.BootClock
 import br.com.antoniobaesso.keyout.feature.guardian.domain.GuardianAuth
 import br.com.antoniobaesso.keyout.feature.guardian.domain.GuardianRecordDamagedException
 import br.com.antoniobaesso.keyout.feature.guardian.domain.PendingCredentials
 import br.com.antoniobaesso.keyout.feature.guardian.domain.ResetResult
 import br.com.antoniobaesso.keyout.feature.guardian.domain.Secret
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -20,7 +22,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
 
 sealed interface GuardianScreen {
     data object Loading : GuardianScreen
@@ -29,6 +30,8 @@ sealed interface GuardianScreen {
     data object Locked : GuardianScreen
     data object Recover : GuardianScreen
     data object Unlocked : GuardianScreen
+    data object ChangePassword : GuardianScreen
+    data object PasswordChanged : GuardianScreen
     data class Failed(val damaged: Boolean) : GuardianScreen
 }
 
@@ -43,7 +46,10 @@ data class GuardianUiState(
 
 /** O desbloqueio vive só aqui: sobrevive à rotação e se perde com o processo. */
 @HiltViewModel
-class GuardianViewModel @Inject constructor(private val auth: GuardianAuth) : ViewModel() {
+class GuardianViewModel @Inject constructor(
+    private val auth: GuardianAuth,
+    private val clock: BootClock,
+) : ViewModel() {
     private val _state = MutableStateFlow(GuardianUiState())
     val state = _state.asStateFlow()
 
@@ -51,12 +57,39 @@ class GuardianViewModel @Inject constructor(private val auth: GuardianAuth) : Vi
     private var operation: Job? = null
     private var countdown: Job? = null
 
+    /** Quando o Keyout abriu uma tela do Android, ou null se não abriu. */
+    private var settingsOpenedAtMs: Long? = null
+
+    /**
+     * Chamar logo antes de abrir uma tela de configurações a partir do Keyout: a volta não pede a senha. Só vale
+     * por [SETTINGS_TRIP_MS], porque o Android não avisa se o responsável foi para outro lugar em vez de voltar.
+     */
+    fun onSettingsOpened() {
+        if (_state.value.screen == GuardianScreen.Unlocked) settingsOpenedAtMs = clock.now().elapsedMs
+    }
+
     fun onAppShown() {
+        val openedAt = settingsOpenedAtMs
+        settingsOpenedAtMs = null
+        if (openedAt != null && !isRecent(openedAt)) lock()
         if (_state.value.screen == GuardianScreen.Loading) load()
+    }
+
+    /** A ida às configurações acabou, mesmo que tenha sido curta demais para passar por [onAppHidden]. */
+    fun onAppResumed() {
+        settingsOpenedAtMs = null
     }
 
     /** Cancela a verificação em curso, para um acerto tardio não desbloquear o app em segundo plano. */
     fun onAppHidden() {
+        if (settingsOpenedAtMs?.let(::isRecent) == true) return
+        lock()
+    }
+
+    private fun isRecent(openedAtMs: Long) = clock.now().elapsedMs - openedAtMs < SETTINGS_TRIP_MS
+
+    private fun lock() {
+        settingsOpenedAtMs = null
         operation?.cancel()
         operation = null
         pending = null
@@ -77,6 +110,28 @@ class GuardianViewModel @Inject constructor(private val auth: GuardianAuth) : Vi
             AuthResult.Ok -> show(GuardianScreen.Unlocked)
             AuthResult.Wrong -> show(GuardianScreen.Locked, GuardianError.WrongPassword)
             is AuthResult.Wait -> showWithWait(GuardianScreen.Locked)
+        }
+    }
+
+    fun openPasswordChange() {
+        if (_state.value.screen == GuardianScreen.Unlocked) run { showWithWait(GuardianScreen.ChangePassword) }
+    }
+
+    /** Volta à área do responsável, que já estava desbloqueada. */
+    fun closePasswordChange() {
+        val current = _state.value
+        val changing = current.screen == GuardianScreen.ChangePassword || current.screen == GuardianScreen.PasswordChanged
+        if (changing && !current.working) show(GuardianScreen.Unlocked)
+    }
+
+    fun changePassword(current: String, newPassword: String, confirmation: String) {
+        if (_state.value.screen != GuardianScreen.ChangePassword || !accepts(newPassword, confirmation)) return
+        run {
+            when (auth.changePassword(current, newPassword)) {
+                AuthResult.Ok -> show(GuardianScreen.PasswordChanged)
+                AuthResult.Wrong -> show(GuardianScreen.ChangePassword, GuardianError.WrongPassword)
+                is AuthResult.Wait -> showWithWait(GuardianScreen.ChangePassword)
+            }
         }
     }
 
@@ -162,7 +217,8 @@ class GuardianViewModel @Inject constructor(private val auth: GuardianAuth) : Vi
         show(GuardianScreen.Failed(damaged = e is GuardianRecordDamagedException))
     }
 
-    private companion object {
-        const val TICK_MS = 1000L
+    companion object {
+        private const val TICK_MS = 1000L
+        const val SETTINGS_TRIP_MS = 60_000L
     }
 }
