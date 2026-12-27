@@ -27,17 +27,13 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,7 +43,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -65,6 +64,10 @@ import br.com.antoniobaesso.keyout.core.ui.AppIcon
 import br.com.antoniobaesso.keyout.core.ui.CardTitle
 import br.com.antoniobaesso.keyout.core.ui.PageTitle
 import br.com.antoniobaesso.keyout.core.ui.SecretField
+import br.com.antoniobaesso.keyout.core.ui.SoftButton
+import br.com.antoniobaesso.keyout.core.ui.SoftChip
+import br.com.antoniobaesso.keyout.core.ui.SoftOutlinedButton
+import br.com.antoniobaesso.keyout.core.ui.SoftTextButton
 import br.com.antoniobaesso.keyout.core.ui.appName
 import br.com.antoniobaesso.keyout.core.ui.formatWait
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.AppFilter
@@ -102,7 +105,7 @@ fun DeviceAppsRoute(
             PageTitle(stringResource(R.string.apps_title), stringResource(R.string.apps_text))
             AppCard {
                 Text(stringResource(R.string.apps_need_owner))
-                Button(onOpenSettings) { Text(stringResource(R.string.tab_settings)) }
+                SoftButton(onOpenSettings) { Text(stringResource(R.string.tab_settings)) }
             }
         }
         else -> AppList(status.apps, limits, summary, notice) { app ->
@@ -115,7 +118,7 @@ fun DeviceAppsRoute(
                     }
                 }
                 appControls(app) {
-                    OutlinedButton({ viewModel.setSuspended(app, !app.suspended) }, enabled = !state.working) {
+                    SoftOutlinedButton({ viewModel.setSuspended(app, !app.suspended) }, enabled = !state.working) {
                         Text(stringResource(if (app.suspended) R.string.unsuspend else R.string.suspend))
                     }
                 }
@@ -124,7 +127,7 @@ fun DeviceAppsRoute(
     }
 }
 
-/** A pesquisa e os filtros ficam presos no topo ao rolar. */
+/** Os filtros ficam presos no topo ao rolar. A pesquisa flutua embaixo, sempre visível, e a lista passa por trás. */
 @Composable
 private fun AppList(
     apps: List<ControlledApp>,
@@ -140,46 +143,60 @@ private fun AppList(
     }
     val found = remember(byFilter, filter, query) { byFilter.getValue(filter).matching(query) }
     val list = rememberLazyListState()
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().imePadding(),
-        state = list,
-        contentPadding = PaddingValues(vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item(key = "summary") {
-            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                PageTitle(stringResource(R.string.apps_title), stringResource(R.string.apps_text))
-                summary(byFilter.getValue(AppFilter.Limited).size, byFilter.getValue(AppFilter.Suspended).size)
-                notice()
-            }
-        }
-        stickyHeader(key = "search") {
-            Column(
-                Modifier.background(MaterialTheme.colorScheme.background).padding(start = 16.dp, top = 8.dp, end = 16.dp),
-            ) {
-                SearchField(query) {
-                    query = it
-                    // Leva a pesquisa ao topo, para o teclado não cobrir o resultado.
-                    list.requestScrollToItem(SEARCH_INDEX)
-                }
-                Filters(filter, byFilter.mapValues { it.value.size }) {
-                    filter = it
-                    if (list.firstVisibleItemIndex >= SEARCH_INDEX) list.requestScrollToItem(SEARCH_INDEX)
+    // Já começa com a altura normal: com zero, voltar ao fim da lista perderia a posição.
+    var searchHeight by remember { mutableStateOf(SEARCH_HEIGHT) }
+    val density = LocalDensity.current
+    Box(Modifier.fillMaxSize().imePadding()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            state = list,
+            contentPadding = PaddingValues(top = 16.dp, bottom = searchHeight),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item(key = "summary") {
+                Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    PageTitle(stringResource(R.string.apps_title), stringResource(R.string.apps_text))
+                    summary(byFilter.getValue(AppFilter.Limited).size, byFilter.getValue(AppFilter.Suspended).size)
+                    notice()
                 }
             }
-        }
-        if (found.isEmpty()) {
-            item(key = "empty") {
-                Text(stringResource(R.string.no_apps_found), Modifier.padding(horizontal = 16.dp).animateItem())
+            stickyHeader(key = "filters") {
+                Column(
+                    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)
+                        .padding(start = 16.dp, top = 8.dp, end = 16.dp),
+                ) {
+                    Filters(filter, byFilter.mapValues { it.value.size }) {
+                        filter = it
+                        if (list.firstVisibleItemIndex >= FILTERS_INDEX) list.requestScrollToItem(FILTERS_INDEX)
+                    }
+                }
+            }
+            if (found.isEmpty()) {
+                item(key = "empty") {
+                    Text(stringResource(R.string.no_apps_found), Modifier.padding(horizontal = 16.dp).animateItem())
+                }
+            }
+            items(found, key = { it.packageName }) { app ->
+                Box(Modifier.padding(horizontal = 16.dp).animateItem()) { card(app) }
             }
         }
-        items(found, key = { it.packageName }) { app ->
-            Box(Modifier.padding(horizontal = 16.dp).animateItem()) { card(app) }
-        }
+        SearchField(
+            query = query,
+            onChange = {
+                query = it
+                // Volta ao começo do resultado.
+                list.requestScrollToItem(FILTERS_INDEX)
+            },
+            modifier = Modifier.align(Alignment.BottomCenter)
+                .onSizeChanged { searchHeight = with(density) { it.height.toDp() } }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+        )
     }
 }
 
-private const val SEARCH_INDEX = 1
+private const val FILTERS_INDEX = 1
+private val SEARCH_HEIGHT = 80.dp
+private val SEARCH_SHAPE = RoundedCornerShape(28.dp)
 
 @Composable
 private fun Filters(selected: AppFilter, counts: Map<AppFilter, Int>, onSelect: (AppFilter) -> Unit) {
@@ -193,7 +210,7 @@ private fun Filters(selected: AppFilter, counts: Map<AppFilter, Int>, onSelect: 
                 AppFilter.Limited -> R.string.filter_limited
                 AppFilter.Suspended -> R.string.filter_suspended
             }
-            FilterChip(
+            SoftChip(
                 selected = filter == selected,
                 onClick = { onSelect(filter) },
                 label = { Text(stringResource(label, counts.getValue(filter))) },
@@ -204,13 +221,13 @@ private fun Filters(selected: AppFilter, counts: Map<AppFilter, Int>, onSelect: 
 }
 
 @Composable
-private fun SearchField(query: String, onChange: (String) -> Unit) {
+private fun SearchField(query: String, onChange: (String) -> Unit, modifier: Modifier) {
     val focus = LocalFocusManager.current
     val name = stringResource(R.string.search_apps)
     OutlinedTextField(
         value = query,
         onValueChange = onChange,
-        modifier = Modifier.fillMaxWidth().semantics { contentDescription = name },
+        modifier = modifier.fillMaxWidth().shadow(6.dp, SEARCH_SHAPE).semantics { contentDescription = name },
         placeholder = { Text(name) },
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
         trailingIcon = {
@@ -221,7 +238,7 @@ private fun SearchField(query: String, onChange: (String) -> Unit) {
             }
         },
         singleLine = true,
-        shape = RoundedCornerShape(16.dp),
+        shape = SEARCH_SHAPE,
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -305,7 +322,7 @@ private fun RemoveControl(enabled: Boolean, onAskRemoval: () -> Unit) {
     AppCard {
         CardTitle(stringResource(R.string.remove_control))
         Text(stringResource(R.string.remove_control_text))
-        OutlinedButton(onAskRemoval, enabled = enabled) { Text(stringResource(R.string.remove_control)) }
+        SoftOutlinedButton(onAskRemoval, enabled = enabled) { Text(stringResource(R.string.remove_control)) }
     }
 }
 
@@ -313,7 +330,7 @@ private fun RemoveControl(enabled: Boolean, onAskRemoval: () -> Unit) {
 private fun StatusUnavailable(onRefresh: () -> Unit) {
     AppCard {
         CardTitle(stringResource(R.string.status_unavailable))
-        Button(onRefresh) { Text(stringResource(R.string.check_again)) }
+        SoftButton(onRefresh) { Text(stringResource(R.string.check_again)) }
     }
 }
 
@@ -322,7 +339,7 @@ private fun NotOwner(enabled: Boolean, onRefresh: () -> Unit) {
     AppCard {
         Text(stringResource(R.string.owner_inactive), style = MaterialTheme.typography.titleMedium)
         SelectionContainer { Text(SET_OWNER_COMMAND, fontFamily = FontFamily.Monospace) }
-        Button(onClick = onRefresh, enabled = enabled) { Text(stringResource(R.string.check_again)) }
+        SoftButton(onClick = onRefresh, enabled = enabled) { Text(stringResource(R.string.check_again)) }
     }
 }
 
@@ -339,11 +356,11 @@ private fun RemovalDialog(enabled: Boolean, onConfirm: (String) -> Unit, onCance
             }
         },
         confirmButton = {
-            TextButton({ onConfirm(password.text.toString()) }, enabled = enabled && password.text.isNotEmpty()) {
+            SoftTextButton({ onConfirm(password.text.toString()) }, enabled = enabled && password.text.isNotEmpty()) {
                 Text(stringResource(R.string.remove_control))
             }
         },
-        dismissButton = { TextButton(onCancel) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { SoftTextButton(onCancel) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
@@ -366,7 +383,7 @@ private fun MessageDialog(message: DeviceControlMessage, onDismiss: () -> Unit) 
         onDismissRequest = onDismiss,
         text = { Text(text) },
         confirmButton = {
-            TextButton(
+            SoftTextButton(
                 onClick = {
                     onDismiss()
                     if (removed) context.askUninstall()
@@ -374,7 +391,7 @@ private fun MessageDialog(message: DeviceControlMessage, onDismiss: () -> Unit) 
             ) { Text(stringResource(if (removed) R.string.uninstall else R.string.ok)) }
         },
         dismissButton = if (removed) {
-            { TextButton(onDismiss) { Text(stringResource(R.string.not_now)) } }
+            { SoftTextButton(onDismiss) { Text(stringResource(R.string.not_now)) } }
         } else {
             null
         },

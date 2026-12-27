@@ -10,13 +10,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -33,6 +30,9 @@ import br.com.antoniobaesso.keyout.core.ui.BrandBar
 import br.com.antoniobaesso.keyout.core.ui.CardTitle
 import br.com.antoniobaesso.keyout.core.ui.EnterAnimation
 import br.com.antoniobaesso.keyout.core.ui.SecretField
+import br.com.antoniobaesso.keyout.core.ui.SoftButton
+import br.com.antoniobaesso.keyout.core.ui.SoftOutlinedButton
+import br.com.antoniobaesso.keyout.core.ui.SoftTextButton
 import br.com.antoniobaesso.keyout.core.ui.formatWait
 import br.com.antoniobaesso.keyout.feature.guardian.domain.GuardianAuth
 import br.com.antoniobaesso.keyout.feature.guardian.domain.Secret
@@ -65,7 +65,7 @@ private fun CreateScreen(state: GuardianUiState, onCreate: (String, String) -> U
         SecretField(password, stringResource(R.string.password), !state.working)
         SecretField(confirmation, stringResource(R.string.password_repeat), !state.working)
         Feedback(state)
-        Button({ onCreate(password.text.toString(), confirmation.text.toString()) }, enabled = !state.working) {
+        SoftButton({ onCreate(password.text.toString(), confirmation.text.toString()) }, enabled = !state.working) {
             Text(stringResource(R.string.create_action))
         }
     }
@@ -78,7 +78,7 @@ private fun CodeScreen(code: Secret, working: Boolean, onConfirm: () -> Unit) {
         Title(stringResource(R.string.code_title))
         Text(code.value, style = MaterialTheme.typography.headlineSmall, fontFamily = FontFamily.Monospace)
         Text(stringResource(R.string.code_text))
-        Button(onConfirm, enabled = !working) { Text(stringResource(R.string.code_action)) }
+        SoftButton(onConfirm, enabled = !working) { Text(stringResource(R.string.code_action)) }
     }
 }
 
@@ -90,14 +90,14 @@ private fun LockedScreen(state: GuardianUiState, onUnlock: (String) -> Unit, onF
         Title(stringResource(R.string.locked_title))
         SecretField(password, stringResource(R.string.password), enabled)
         Feedback(state)
-        Button(
+        SoftButton(
             onClick = {
                 onUnlock(password.text.toString())
                 password.clearText()
             },
             enabled = enabled && password.text.isNotEmpty(),
         ) { Text(stringResource(R.string.unlock)) }
-        TextButton(onForgot, enabled = !state.working) { Text(stringResource(R.string.forgot)) }
+        SoftTextButton(onForgot, enabled = !state.working) { Text(stringResource(R.string.forgot)) }
     }
 }
 
@@ -114,11 +114,11 @@ private fun RecoverScreen(state: GuardianUiState, onRecover: (String, String, St
         SecretField(password, stringResource(R.string.new_password), enabled)
         SecretField(confirmation, stringResource(R.string.password_repeat), enabled)
         Feedback(state)
-        Button(
+        SoftButton(
             onClick = { onRecover(code.text.toString(), password.text.toString(), confirmation.text.toString()) },
             enabled = enabled && code.text.isNotEmpty(),
         ) { Text(stringResource(R.string.recover_action)) }
-        TextButton(onBack, enabled = !state.working) { Text(stringResource(R.string.cancel)) }
+        SoftTextButton(onBack, enabled = !state.working) { Text(stringResource(R.string.cancel)) }
     }
 }
 
@@ -128,7 +128,7 @@ fun PasswordCard(onChange: () -> Unit) {
     AppCard {
         CardTitle(stringResource(R.string.password), R.drawable.ic_lock)
         Text(stringResource(R.string.change_password_text))
-        OutlinedButton(onChange) { Text(stringResource(R.string.change_password)) }
+        SoftOutlinedButton(onChange) { Text(stringResource(R.string.change_password)) }
     }
 }
 
@@ -145,11 +145,11 @@ private fun ChangePasswordScreen(state: GuardianUiState, onChange: (String, Stri
         SecretField(password, stringResource(R.string.new_password), enabled)
         SecretField(confirmation, stringResource(R.string.password_repeat), enabled)
         Feedback(state)
-        Button(
+        SoftButton(
             onClick = { onChange(current.text.toString(), password.text.toString(), confirmation.text.toString()) },
             enabled = enabled && current.text.isNotEmpty(),
         ) { Text(stringResource(R.string.change_password_action)) }
-        TextButton(onBack, enabled = !state.working) { Text(stringResource(R.string.cancel)) }
+        SoftTextButton(onBack, enabled = !state.working) { Text(stringResource(R.string.cancel)) }
     }
 }
 
@@ -159,7 +159,7 @@ private fun PasswordChangedScreen(onDone: () -> Unit) {
     Form {
         Title(stringResource(R.string.password_changed))
         Text(stringResource(R.string.password_changed_text))
-        Button(onDone) { Text(stringResource(R.string.ok)) }
+        SoftButton(onDone) { Text(stringResource(R.string.ok)) }
     }
 }
 
@@ -167,7 +167,7 @@ private fun PasswordChangedScreen(onDone: () -> Unit) {
 private fun FailedScreen(damaged: Boolean, onRetry: () -> Unit) {
     Form {
         Title(stringResource(if (damaged) R.string.guardian_damaged else R.string.guardian_failed))
-        Button(onRetry) { Text(stringResource(R.string.check_again)) }
+        SoftButton(onRetry) { Text(stringResource(R.string.check_again)) }
     }
 }
 

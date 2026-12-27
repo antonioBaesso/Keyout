@@ -4,12 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +19,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.antoniobaesso.keyout.R
 import br.com.antoniobaesso.keyout.core.ui.AppCard
 import br.com.antoniobaesso.keyout.core.ui.MinutesPicker
+import br.com.antoniobaesso.keyout.core.ui.SoftButton
+import br.com.antoniobaesso.keyout.core.ui.SoftTextButton
+import br.com.antoniobaesso.keyout.core.ui.SoftTonalButton
 import br.com.antoniobaesso.keyout.core.ui.UsageBar
 import br.com.antoniobaesso.keyout.core.ui.appName
 import br.com.antoniobaesso.keyout.feature.limits.domain.AppTime
@@ -93,7 +93,7 @@ fun LimitControls(
         )
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(
+        SoftButton(
             onClick = { viewModel.edit(packageName) },
             // Sem acesso ao uso ainda é preciso poder remover um limite existente.
             enabled = !state.working && (app != null || state.status.hasUsageAccess),
@@ -101,7 +101,7 @@ fun LimitControls(
         if (app == null) {
             manualBlock()
         } else {
-            FilledTonalButton(
+            SoftTonalButton(
                 onClick = { viewModel.remove(packageName, onChanged) },
                 enabled = !state.working,
                 colors = ButtonDefaults.filledTonalButtonColors(
@@ -118,7 +118,7 @@ private fun UsageAccessNotice(beforeSettings: () -> Unit) {
     val context = LocalContext.current
     AppCard {
         Text(stringResource(R.string.usage_access_text))
-        Button(
+        SoftButton(
             onClick = {
                 beforeSettings()
                 context.openUsageAccess()
@@ -146,14 +146,14 @@ private fun LimitDialog(
                 Text(stringResource(R.string.limit_text))
                 MinutesPicker(minutes, { minutes = it }, LIMIT_OPTIONS, enabled)
                 if (current != null) {
-                    TextButton({ onSave(null) }, enabled = enabled) { Text(stringResource(R.string.remove_limit)) }
+                    SoftTextButton({ onSave(null) }, enabled = enabled) { Text(stringResource(R.string.remove_limit)) }
                 }
                 if (failed) Text(stringResource(R.string.message_failed), color = MaterialTheme.colorScheme.error)
             }
         },
         confirmButton = {
-            TextButton({ onSave(chosen) }, enabled = enabled && chosen != null) { Text(stringResource(R.string.save)) }
+            SoftTextButton({ onSave(chosen) }, enabled = enabled && chosen != null) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onCancel) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { SoftTextButton(onCancel) { Text(stringResource(R.string.cancel)) } },
     )
 }

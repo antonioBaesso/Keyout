@@ -16,10 +16,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,6 +37,8 @@ import br.com.antoniobaesso.keyout.core.ui.AppIcon
 import br.com.antoniobaesso.keyout.core.ui.EnterAnimation
 import br.com.antoniobaesso.keyout.core.ui.MinutesPicker
 import br.com.antoniobaesso.keyout.core.ui.SecretField
+import br.com.antoniobaesso.keyout.core.ui.SoftButton
+import br.com.antoniobaesso.keyout.core.ui.SoftOutlinedButton
 import br.com.antoniobaesso.keyout.core.ui.appName
 import br.com.antoniobaesso.keyout.core.ui.formatWait
 import br.com.antoniobaesso.keyout.feature.limits.domain.LimitEnforcer
@@ -104,11 +104,11 @@ private fun BlockScreen(
 private fun Actions(state: BlockUiState, onLeave: () -> Unit, onContinue: (() -> Unit)?, canContinue: Boolean = false) {
     state.message?.let { Text(text(it), color = MaterialTheme.colorScheme.error) }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedButton(onLeave, Modifier.weight(1f).heightIn(min = BIG_BUTTON)) {
+        SoftOutlinedButton(onLeave, Modifier.weight(1f).heightIn(min = BIG_BUTTON)) {
             Text(stringResource(R.string.leave), style = MaterialTheme.typography.titleMedium)
         }
         if (onContinue != null) {
-            Button(onContinue, Modifier.weight(1f).heightIn(min = BIG_BUTTON), enabled = canContinue && !state.working) {
+            SoftButton(onContinue, Modifier.weight(1f).heightIn(min = BIG_BUTTON), enabled = canContinue && !state.working) {
                 if (state.working) {
                     CircularProgressIndicator(Modifier.size(24.dp))
                 } else {

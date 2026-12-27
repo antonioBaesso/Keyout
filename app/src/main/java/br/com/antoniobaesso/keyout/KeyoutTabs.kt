@@ -2,6 +2,15 @@ package br.com.antoniobaesso.keyout
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -85,30 +94,33 @@ fun KeyoutTabs(
         },
     ) { insets ->
         Box(Modifier.padding(insets).consumeWindowInsets(insets)) {
-            saved.SaveableStateProvider(tab) {
-                EnterAnimation(Modifier.fillMaxSize()) {
-                    when (tab) {
-                        KeyoutTab.Apps -> DeviceAppsRoute(
-                            viewModel = device,
-                            limits = AppLimits(times.apps.keys, times.blocked),
-                            summary = { limited, suspended ->
-                                TodayCard(history, limited, suspended) { onTab(KeyoutTab.Calendar) }
-                            },
-                            notice = { LimitsNotice(limits, beforeSettings) },
-                            appStatus = { app -> LimitSummary(times.apps[app.packageName], app.suspended) },
-                            appControls = { app, manualBlock ->
-                                LimitControls(app.packageName, limits, onChanged = device::refresh, manualBlock)
-                            },
-                            onRefresh = refresh,
-                            onOpenSettings = { onTab(KeyoutTab.Settings) },
-                        )
-                        KeyoutTab.Calendar -> HistoryRoute(history)
-                        KeyoutTab.Settings -> DeviceSettingsRoute(
-                            viewModel = device,
-                            permissions = { PermissionSettings(limits, beforeSettings) },
-                            password = { PasswordCard(onChangePassword) },
-                            onRefresh = refresh,
-                        )
+            EnterAnimation(Modifier.fillMaxSize()) {
+                // Aqui a saída pode ser animada: as abas são todas da área do responsável, que some inteira ao bloquear.
+                AnimatedContent(tab, Modifier.fillMaxSize(), transitionSpec = { tabTransition() }, label = "aba") { shown ->
+                    saved.SaveableStateProvider(shown) {
+                        when (shown) {
+                            KeyoutTab.Apps -> DeviceAppsRoute(
+                                viewModel = device,
+                                limits = AppLimits(times.apps.keys, times.blocked),
+                                summary = { limited, suspended ->
+                                    TodayCard(history, limited, suspended) { onTab(KeyoutTab.Calendar) }
+                                },
+                                notice = { LimitsNotice(limits, beforeSettings) },
+                                appStatus = { app -> LimitSummary(times.apps[app.packageName], app.suspended) },
+                                appControls = { app, manualBlock ->
+                                    LimitControls(app.packageName, limits, onChanged = device::refresh, manualBlock)
+                                },
+                                onRefresh = refresh,
+                                onOpenSettings = { onTab(KeyoutTab.Settings) },
+                            )
+                            KeyoutTab.Calendar -> HistoryRoute(history)
+                            KeyoutTab.Settings -> DeviceSettingsRoute(
+                                viewModel = device,
+                                permissions = { PermissionSettings(limits, beforeSettings) },
+                                password = { PasswordCard(onChangePassword) },
+                                onRefresh = refresh,
+                            )
+                        }
                     }
                 }
             }
@@ -117,3 +129,13 @@ fun KeyoutTabs(
     LimitEditor(limits, onChanged = device::refresh)
     DeviceControlDialogs(device)
 }
+
+/** Desliza de leve para o lado da aba escolhida enquanto uma some e a outra aparece. */
+private fun AnimatedContentTransitionScope<KeyoutTab>.tabTransition(): ContentTransform {
+    val side = if (targetState > initialState) 1 else -1
+    val enter = slideInHorizontally(tween(TAB_MS)) { side * it / 6 } + fadeIn(tween(TAB_MS))
+    val exit = slideOutHorizontally(tween(TAB_MS)) { -side * it / 6 } + fadeOut(tween(TAB_MS / 2))
+    return enter togetherWith exit
+}
+
+private const val TAB_MS = 300

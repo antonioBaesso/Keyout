@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -28,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.antoniobaesso.keyout.R
 import br.com.antoniobaesso.keyout.core.ui.HeroColors
+import br.com.antoniobaesso.keyout.core.ui.SoftButton
 import br.com.antoniobaesso.keyout.core.ui.formatDuration
 
 /** Resumo do dia no topo da aba de apps. */
@@ -58,7 +58,7 @@ fun TodayCard(viewModel: HistoryViewModel, limited: Int, suspended: Int, onOpenH
                     style = MaterialTheme.typography.headlineMedium,
                 )
             }
-            Button(
+            SoftButton(
                 onOpenHistory,
                 colors = ButtonDefaults.buttonColors(HeroColors.action, HeroColors.onAction),
                 contentPadding = PaddingValues(start = 16.dp, end = 10.dp),

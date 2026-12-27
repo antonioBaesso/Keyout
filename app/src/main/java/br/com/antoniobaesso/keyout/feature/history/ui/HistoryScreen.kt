@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -52,6 +51,7 @@ import br.com.antoniobaesso.keyout.R
 import br.com.antoniobaesso.keyout.core.ui.AppCard
 import br.com.antoniobaesso.keyout.core.ui.AppIcon
 import br.com.antoniobaesso.keyout.core.ui.PageTitle
+import br.com.antoniobaesso.keyout.core.ui.SoftButton
 import br.com.antoniobaesso.keyout.core.ui.Tag
 import br.com.antoniobaesso.keyout.core.ui.UsageBar
 import br.com.antoniobaesso.keyout.core.ui.barFraction
@@ -98,7 +98,7 @@ private fun HistoryScreen(
             item {
                 AppCard {
                     Text(stringResource(R.string.history_failed), color = MaterialTheme.colorScheme.error)
-                    Button(onRetry) { Text(stringResource(R.string.check_again)) }
+                    SoftButton(onRetry) { Text(stringResource(R.string.check_again)) }
                 }
             }
         } else if (!state.loading) {

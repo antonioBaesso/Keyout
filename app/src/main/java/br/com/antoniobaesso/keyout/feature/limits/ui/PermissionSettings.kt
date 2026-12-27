@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,6 +27,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.antoniobaesso.keyout.R
+import br.com.antoniobaesso.keyout.core.ui.SoftOutlinedButton
 import br.com.antoniobaesso.keyout.core.ui.Tag
 
 /** Situação das permissões que o monitoramento usa, com atalho para as telas do Android. */
@@ -87,7 +87,7 @@ private fun PermissionRow(title: String, text: String, granted: Boolean, onOpen:
             )
         }
         val action = stringResource(if (granted) R.string.open else R.string.allow)
-        OutlinedButton(onOpen) { Text(action, Modifier.semantics { contentDescription = "$action: $title" }) }
+        SoftOutlinedButton(onOpen) { Text(action, Modifier.semantics { contentDescription = "$action: $title" }) }
     }
 }
 

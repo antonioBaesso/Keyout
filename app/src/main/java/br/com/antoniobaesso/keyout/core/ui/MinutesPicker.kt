@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,7 +20,7 @@ fun MinutesPicker(text: String, onChange: (String) -> Unit, options: List<Int>, 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             options.forEach { minutes ->
-                FilterChip(
+                SoftChip(
                     selected = text == minutes.toString(),
                     onClick = { onChange(minutes.toString()) },
                     label = { Text(stringResource(R.string.minutes_short, minutes)) },

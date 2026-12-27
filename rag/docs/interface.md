@@ -5,13 +5,16 @@ Referências visuais em `rag/docs/UI/` (apps, calendário e configurações). S�
 
 ## Onde fica cada funcionalidade
 - **Apps:** uso de hoje, total de apps com limite e suspensos, pesquisa, filtros (todos, com limite, suspensos)
-  e um cartão por app, em lista vertical e não em grade. A pesquisa e os filtros ficam presos ao rolar.
+  e um cartão por app, em lista vertical e não em grade. Os filtros ficam presos no topo e a pesquisa
+  flutua acima da barra de abas, sempre visível, com a lista passando por trás.
 - **Calendário:** mês, gráfico do tempo por dia e apps do dia escolhido, um cartão abaixo do outro.
 - **Configurações:** permissões, proteção, troca de senha e remoção do controle.
 - **Senha e tela de bloqueio:** mesmas cores e fonte. A de bloqueio não tem a barra da marca, para os botões
   caberem acima do teclado.
 
 ## Padrões
+- Botões e chips das telas são os de `core/ui/Buttons.kt`, que encolhem de leve ao toque.
+- As abas deslizam para o lado ao trocar. Já ao bloquear o Keyout, o conteúdo some na hora, sem transição de saída.
 - Ícone: cadeado verde-limão com uma chave no lugar da fechadura, sobre o roxo do cartão de destaque. A versão de
   uma cor (`ic_launcher_monochrome`) serve aos ícones temáticos, e `ic_brand` aparece na barra do app.
 - Cores e fonte em `core/ui/KeyoutTheme.kt`, com tema claro e escuro. Cartões, etiquetas e títulos em
