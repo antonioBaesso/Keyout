@@ -56,9 +56,9 @@ fun BrandBar() {
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        painterResource(R.drawable.ic_shield),
+                        painterResource(R.drawable.ic_brand),
                         contentDescription = null,
-                        Modifier.size(22.dp),
+                        Modifier.size(24.dp),
                         tint = MaterialTheme.colorScheme.onPrimary,
                     )
                 }
