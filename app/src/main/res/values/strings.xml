@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Keyout</string>
-    <string name="owner_active">O Keyout é o proprietário do dispositivo (Device Owner)</string>
-    <string name="owner_inactive">O Keyout não é o proprietário do dispositivo. Em um emulador sem contas, execute:</string>
+    <string name="owner_active">Proteção completa: o Keyout é o proprietário do dispositivo (Device Owner).</string>
+    <string name="owner_inactive">Remova as contas do aparelho, conecte-o ao computador com a depuração USB e execute:</string>
     <string name="status_unavailable">Não foi possível ler o estado do aparelho.</string>
     <string name="check_again">Verificar novamente</string>
     <string name="remove_control">Remover controle</string>
@@ -68,7 +68,7 @@
     <string name="tab_apps">Apps</string>
     <string name="tab_calendar">Calendário</string>
     <string name="tab_settings">Configurações</string>
-    <string name="apps_need_owner">Para bloquear apps, ative o controle do aparelho em Configurações.</string>
+    <string name="apps_need_owner">Para limitar e bloquear apps, escolha uma proteção em Configurações.</string>
     <string name="permissions">Permissões</string>
     <string name="protection">Proteção</string>
     <string name="permission_usage">Acesso ao uso</string>
@@ -146,4 +146,23 @@
     <string name="edit_time">Editar</string>
     <string name="remove_time">Remover este tempo</string>
     <string name="open_time">configurar o tempo</string>
+    <string name="basic_title">Proteção básica</string>
+    <string name="basic_text">Funciona em qualquer aparelho, sem computador. Quando o tempo acaba, o Keyout cobre o app com a tela de senha.</string>
+    <string name="basic_limits">Não impede desinstalar o Keyout, forçar a parada dele, tirar as permissões nem mudar a data. Vídeos em janela flutuante também podem continuar.</string>
+    <string name="basic_enable">Ativar proteção básica</string>
+    <string name="basic_active">Proteção básica: o Keyout cobre os apps bloqueados com a tela de senha.</string>
+    <string name="owner_title">Proteção completa</string>
+    <string name="owner_text">O próprio Android bloqueia os apps e não deixa desinstalar o Keyout. Exige torná-lo proprietário do dispositivo (Device Owner). Prefira um aparelho só da criança.</string>
+    <string name="turn_off_basic">Desativar proteção</string>
+    <string name="turn_off_basic_title">Desativar a proteção básica?</string>
+    <string name="turn_off_basic_text">O Keyout para de medir o uso e de bloquear apps. Os limites ficam guardados para quando você ativar de novo.</string>
+    <string name="permission_usage_basic">Mede o tempo dos apps e mostra qual está aberto. Sem ele, nada é bloqueado.</string>
+    <string name="permission_overlay">Sobrepor a outros apps</string>
+    <string name="permission_overlay_text">Abre a tela de senha por cima do app bloqueado. Sem isso, nada é bloqueado.</string>
+    <string name="usage_access_basic">Para medir o tempo e bloquear apps, permita o acesso ao uso para o Keyout.</string>
+    <string name="overlay_text">Para bloquear apps, permita que o Keyout apareça sobre outros apps.</string>
+    <string name="overlay_action">Permitir sobreposição</string>
+    <string name="date_time_basic">Não são travadas na proteção básica. Mudar a data para outro dia zera o tempo usado.</string>
+    <string name="suspended_title">App suspenso</string>
+    <string name="suspended_text">O responsável suspendeu este app. Para usá-lo, ele precisa ser reativado no Keyout.</string>
 </resources>

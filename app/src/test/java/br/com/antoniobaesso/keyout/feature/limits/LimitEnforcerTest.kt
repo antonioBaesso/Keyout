@@ -432,4 +432,92 @@ class LimitEnforcerTest {
     fun `limite sem nenhum dia nao existe`() {
         Limit(10, emptySet())
     }
+
+    /** Sem Device Owner: o Keyout cobre o app em vez de o Android suspendê-lo. */
+    private fun basic() {
+        controller.owner = false
+        controller.basic = true
+    }
+
+    @Test
+    fun `na protecao basica o app sem tempo e coberto sempre que for aberto`() = runTest {
+        basic()
+        enforcer.setLimit("chrome", 10)
+        open("chrome")
+        clock.advance(10 * MINUTE - 1)
+        assertNull(enforcer.check().toCover)
+        clock.advance(1)
+        assertEquals("chrome", enforcer.check().toCover)
+
+        usage.events += event(clock.wall, Kind.Paused, "chrome")
+        usage.events += event(clock.wall, Kind.Resumed, "inicio")
+        clock.advance(1000)
+        assertNull(enforcer.check().toCover)
+
+        open("chrome")
+        clock.advance(1000)
+        assertEquals("chrome", enforcer.check().toCover)
+        assertTrue(controller.calls.none { it == "monitor" })
+    }
+
+    @Test
+    fun `na protecao basica a senha libera e para de cobrir`() = runTest {
+        auth.setUp()
+        basic()
+        enforcer.setLimit("chrome", 1)
+        open("chrome")
+        clock.advance(MINUTE)
+        assertEquals("chrome", enforcer.check().toCover)
+
+        assertEquals(GrantResult.Granted, enforcer.grant(PASSWORD, "chrome", 5))
+        assertNull(enforcer.check().toCover)
+    }
+
+    @Test
+    fun `na protecao basica cobre o app suspenso pelo responsavel`() = runTest {
+        basic()
+        controller.setSuspended(setOf("jogo"), true)
+        open("jogo")
+        clock.advance(1000)
+        val check = enforcer.check()
+        assertEquals("jogo", check.toCover)
+        assertEquals(setOf("jogo"), check.status.suspendedByHand)
+        assertEquals(700, check.nextInMs)
+    }
+
+    @Test
+    fun `na protecao basica sem acesso ao uso nao diz que bloqueou`() = runTest {
+        basic()
+        usage.access = false
+        enforcer.setLimit("chrome", 10)
+        val check = enforcer.check()
+        assertTrue(check.status.blocked.isEmpty())
+        assertNull(check.toCover)
+    }
+
+    @Test
+    fun `com device owner nada precisa ser coberto`() = runTest {
+        enforcer.setLimit("chrome", 1)
+        open("chrome")
+        clock.advance(MINUTE)
+        assertNull(enforcer.check().toCover)
+        assertEquals(setOf("chrome"), controller.suspended)
+    }
+
+    @Test
+    fun `ao virar device owner mantem os suspensos e a protecao basica nao volta`() = runTest {
+        auth.setUp()
+        basic()
+        controller.setSuspended(setOf("jogo"), true)
+        enforcer.check()
+
+        controller.owner = true
+        enforcer.check()
+        enforcer.check()
+        assertEquals(1, controller.calls.count { it == "adopt" })
+        assertEquals(setOf("jogo"), controller.suspended)
+
+        assertEquals(RemovalResult.Removed, RemoveDeviceControl(controller, auth, lock)(PASSWORD))
+        assertFalse(enforcer.check().status.active)
+    }
 }

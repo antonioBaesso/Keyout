@@ -3,12 +3,14 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="guardian_auth.xml" />
+        <exclude domain="sharedpref" path="basic_protection.xml" />
         <exclude domain="database" path="keyout.db" />
         <exclude domain="database" path="keyout.db-wal" />
         <exclude domain="database" path="keyout.db-shm" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="guardian_auth.xml" />
+        <exclude domain="sharedpref" path="basic_protection.xml" />
         <exclude domain="database" path="keyout.db" />
         <exclude domain="database" path="keyout.db-wal" />
         <exclude domain="database" path="keyout.db-shm" />

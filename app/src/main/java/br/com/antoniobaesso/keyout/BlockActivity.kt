@@ -2,6 +2,7 @@ package br.com.antoniobaesso.keyout
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -9,13 +10,16 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import br.com.antoniobaesso.keyout.core.ui.KeyoutTheme
+import br.com.antoniobaesso.keyout.feature.devicecontrol.data.controlMode
+import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.ControlMode
 import br.com.antoniobaesso.keyout.feature.limits.ui.BlockRoute
 import br.com.antoniobaesso.keyout.feature.limits.ui.BlockViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
 /**
- * Pede a senha para dar mais tempo a um app bloqueado. Não dá acesso ao resto do Keyout. O bloqueio não
- * depende desta tela: fechá-la não libera nada.
+ * Pede a senha para dar mais tempo a um app bloqueado. Não dá acesso ao resto do Keyout. Com Device Owner, o
+ * bloqueio não depende desta tela. Na proteção básica ela é o bloqueio: sair dela leva à tela inicial, e abrir o
+ * app de novo a traz de volta.
  */
 @AndroidEntryPoint
 class BlockActivity : ComponentActivity() {
@@ -37,8 +41,25 @@ class BlockActivity : ComponentActivity() {
         viewModel.open(intent.getStringExtra(EXTRA_PACKAGE))
     }
 
+    override fun onStart() {
+        super.onStart()
+        isShown = true
+        leaveSplitScreen()
+    }
+
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        leaveSplitScreen()
+    }
+
+    /** Na proteção básica, dividir a tela com o app bloqueado deixaria usá-lo ao lado desta. */
+    private fun leaveSplitScreen() {
+        if (isInMultiWindowMode && controlMode(this) == ControlMode.Basic) goHome()
+    }
+
     override fun onStop() {
         super.onStop()
+        isShown = false
         // Cada abertura começa do zero, sem senha digitada nem resultado anterior.
         if (!isChangingConfigurations) finish()
     }
@@ -55,6 +76,10 @@ class BlockActivity : ComponentActivity() {
 
     companion object {
         private const val EXTRA_PACKAGE = "package"
+
+        /** Só é lido e alterado na thread principal. */
+        var isShown = false
+            private set
 
         fun intent(context: Context, packageName: String?): Intent =
             Intent(context, BlockActivity::class.java)

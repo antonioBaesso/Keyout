@@ -24,11 +24,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.antoniobaesso.keyout.R
 import br.com.antoniobaesso.keyout.core.ui.SoftOutlinedButton
 import br.com.antoniobaesso.keyout.core.ui.Tag
+import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.ControlMode
 
 /** Situação das permissões que o monitoramento usa, com atalho para as telas do Android. */
 @Composable
@@ -36,6 +38,7 @@ fun PermissionSettings(viewModel: LimitsViewModel, beforeSettings: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var notifications by remember { mutableStateOf(true) }
+    val basic = state.status.mode == ControlMode.Basic
     LifecycleResumeEffect(context) {
         notifications = NotificationManagerCompat.from(context).areNotificationsEnabled()
         onPauseOrDispose { }
@@ -43,13 +46,24 @@ fun PermissionSettings(viewModel: LimitsViewModel, beforeSettings: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         PermissionRow(
             title = stringResource(R.string.permission_usage),
-            text = stringResource(R.string.permission_usage_text),
+            text = stringResource(if (basic) R.string.permission_usage_basic else R.string.permission_usage_text),
             granted = state.status.hasUsageAccess,
             onOpen = {
                 beforeSettings()
                 context.openUsageAccess()
             },
         )
+        if (basic) {
+            PermissionRow(
+                title = stringResource(R.string.permission_overlay),
+                text = stringResource(R.string.permission_overlay_text),
+                granted = canCoverApps(),
+                onOpen = {
+                    beforeSettings()
+                    context.openOverlayAccess()
+                },
+            )
+        }
         PermissionRow(
             title = stringResource(R.string.permission_notifications),
             text = stringResource(R.string.permission_notifications_text),
@@ -62,7 +76,13 @@ fun PermissionSettings(viewModel: LimitsViewModel, beforeSettings: () -> Unit) {
         Column {
             Text(stringResource(R.string.date_time), style = MaterialTheme.typography.titleSmall)
             Text(
-                stringResource(if (state.status.apps.isEmpty()) R.string.date_time_free else R.string.date_time_locked),
+                stringResource(
+                    when {
+                        basic -> R.string.date_time_basic
+                        state.status.apps.isEmpty() -> R.string.date_time_free
+                        else -> R.string.date_time_locked
+                    },
+                ),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -90,6 +110,22 @@ private fun PermissionRow(title: String, text: String, granted: Boolean, onOpen:
         SoftOutlinedButton(onOpen) { Text(action, Modifier.semantics { contentDescription = "$action: $title" }) }
     }
 }
+
+/** Permissão de sobreposição, conferida a cada volta à tela. */
+@Composable
+internal fun canCoverApps(): Boolean {
+    val context = LocalContext.current
+    var allowed by remember { mutableStateOf(true) }
+    LifecycleResumeEffect(context) {
+        allowed = Settings.canDrawOverlays(context)
+        onPauseOrDispose { }
+    }
+    return allowed
+}
+
+/** No Android 11 ou superior, esta tela mostra a lista de apps, e não direto o Keyout. */
+internal fun Context.openOverlayAccess() =
+    startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:$packageName".toUri()))
 
 internal fun Context.openUsageAccess() = startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
 

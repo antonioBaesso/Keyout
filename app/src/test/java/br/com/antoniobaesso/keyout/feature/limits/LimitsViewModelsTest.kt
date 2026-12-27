@@ -173,4 +173,21 @@ class LimitsViewModelsTest {
         assertNull(viewModel.state.value.released)
         assertEquals(setOf("chrome"), controller.suspended)
     }
+
+    @Test
+    fun `app suspenso pelo responsavel nao oferece outro app bloqueado`() = runTest {
+        controller.owner = false
+        controller.basic = true
+        exhaust("chrome")
+        controller.setSuspended(setOf("jogo"), true)
+        val viewModel = BlockViewModel(enforcer)
+        viewModel.open("jogo")
+        advanceUntilIdle()
+        assertEquals("jogo", viewModel.state.value.suspended)
+
+        viewModel.open("chrome")
+        advanceUntilIdle()
+        assertNull(viewModel.state.value.suspended)
+        assertEquals("chrome", viewModel.state.value.selected)
+    }
 }

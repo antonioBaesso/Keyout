@@ -2,17 +2,40 @@ package br.com.antoniobaesso.keyout.feature.devicecontrol.domain
 
 data class ControlledApp(val packageName: String, val label: String, val suspended: Boolean)
 
+/** Como o Keyout bloqueia os apps. */
+enum class ControlMode {
+    Off,
+
+    /**
+     * Sem Device Owner: o Keyout cobre o app bloqueado com a tela de senha. Quem usa o aparelho consegue
+     * desligar isso, forçando a parada, tirando as permissões ou desinstalando.
+     */
+    Basic,
+
+    /** O próprio Android suspende os apps e protege o Keyout. */
+    DeviceOwner,
+}
+
 data class DeviceControlStatus(
-    val isDeviceOwner: Boolean,
+    val mode: ControlMode,
     val uninstallBlocked: Boolean = false,
     val apps: List<ControlledApp> = emptyList(),
 )
 
-/** Políticas do dispositivo. As operações lançam [SecurityException] se o Keyout não for o Device Owner. */
+/**
+ * Controle do dispositivo. As operações de desinstalação e de monitoramento lançam [SecurityException] se o Keyout
+ * não for o Device Owner. Na proteção básica, "suspenso" é o app que o Keyout deve cobrir.
+ */
 interface DeviceController {
     suspend fun status(): DeviceControlStatus
 
-    suspend fun isDeviceOwner(): Boolean
+    suspend fun mode(): ControlMode
+
+    /** Liga ou desliga a proteção básica. Desligar também esquece os apps suspensos nela. */
+    suspend fun setBasic(enabled: Boolean)
+
+    /** Com o Device Owner ativo, suspende de verdade o que a proteção básica cobria e a desliga. */
+    suspend fun adoptBasic()
 
     suspend fun isUninstallBlocked(): Boolean
 

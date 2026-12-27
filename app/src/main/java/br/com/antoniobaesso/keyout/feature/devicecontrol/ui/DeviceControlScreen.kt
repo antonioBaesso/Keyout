@@ -71,6 +71,7 @@ import br.com.antoniobaesso.keyout.core.ui.SoftTextButton
 import br.com.antoniobaesso.keyout.core.ui.appName
 import br.com.antoniobaesso.keyout.core.ui.formatWait
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.AppFilter
+import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.ControlMode
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.ControlledApp
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.filteredBy
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.matching
@@ -102,7 +103,7 @@ fun DeviceAppsRoute(
     val status = state.status
     when {
         status == null -> if (!state.working) Column(Modifier.padding(16.dp)) { StatusUnavailable(onRefresh) }
-        !status.isDeviceOwner -> Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        status.mode == ControlMode.Off -> Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             PageTitle(stringResource(R.string.apps_title), stringResource(R.string.apps_text))
             AppCard {
                 Text(stringResource(R.string.apps_need_owner))
@@ -283,22 +284,25 @@ fun DeviceSettingsRoute(
                 StatusUnavailable(onRefresh)
                 RemoveControl(enabled = true, viewModel::askRemoval)
             }
-            !status.isDeviceOwner -> {
-                NotOwner(!state.working, onRefresh)
+            status.mode == ControlMode.Off -> {
+                BasicOffer(!state.working, viewModel::enableBasic)
+                OwnerOffer(!state.working, onRefresh)
                 password()
             }
             else -> {
+                val basic = status.mode == ControlMode.Basic
                 AppCard {
                     CardTitle(stringResource(R.string.permissions), R.drawable.ic_settings)
                     permissions()
                 }
                 AppCard {
                     CardTitle(stringResource(R.string.protection), R.drawable.ic_shield)
-                    Text(stringResource(R.string.owner_active))
-                    Text(stringResource(R.string.uninstall_text))
+                    Text(stringResource(if (basic) R.string.basic_active else R.string.owner_active))
+                    Text(stringResource(if (basic) R.string.basic_limits else R.string.uninstall_text))
                 }
+                if (basic) OwnerOffer(!state.working, onRefresh)
                 password()
-                RemoveControl(!state.working, viewModel::askRemoval)
+                RemoveControl(!state.working, viewModel::askRemoval, basic)
             }
         }
     }
@@ -309,17 +313,18 @@ fun DeviceSettingsRoute(
 fun DeviceControlDialogs(viewModel: DeviceControlViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     if (state.confirmingRemoval) {
-        RemovalDialog(enabled = !state.working, onConfirm = viewModel::confirmRemoval, onCancel = viewModel::cancelRemoval)
+        RemovalDialog(basic = state.status?.mode == ControlMode.Basic, enabled = !state.working, onConfirm = viewModel::confirmRemoval, onCancel = viewModel::cancelRemoval)
     }
     state.message?.let { MessageDialog(it, viewModel::dismissMessage) }
 }
 
 @Composable
-private fun RemoveControl(enabled: Boolean, onAskRemoval: () -> Unit) {
+private fun RemoveControl(enabled: Boolean, onAskRemoval: () -> Unit, basic: Boolean = false) {
+    val action = stringResource(if (basic) R.string.turn_off_basic else R.string.remove_control)
     AppCard {
-        CardTitle(stringResource(R.string.remove_control))
-        Text(stringResource(R.string.remove_control_text))
-        SoftOutlinedButton(onAskRemoval, enabled = enabled) { Text(stringResource(R.string.remove_control)) }
+        CardTitle(action)
+        Text(stringResource(if (basic) R.string.turn_off_basic_text else R.string.remove_control_text))
+        SoftOutlinedButton(onAskRemoval, enabled = enabled) { Text(action) }
     }
 }
 
@@ -332,29 +337,40 @@ private fun StatusUnavailable(onRefresh: () -> Unit) {
 }
 
 @Composable
-private fun NotOwner(enabled: Boolean, onRefresh: () -> Unit) {
+private fun BasicOffer(enabled: Boolean, onEnable: () -> Unit) {
     AppCard {
-        Text(stringResource(R.string.owner_inactive), style = MaterialTheme.typography.titleMedium)
+        CardTitle(stringResource(R.string.basic_title), R.drawable.ic_shield)
+        Text(stringResource(R.string.basic_text))
+        Text(stringResource(R.string.basic_limits))
+        SoftButton(onClick = onEnable, enabled = enabled) { Text(stringResource(R.string.basic_enable)) }
+    }
+}
+
+@Composable
+private fun OwnerOffer(enabled: Boolean, onRefresh: () -> Unit) {
+    AppCard {
+        CardTitle(stringResource(R.string.owner_title), R.drawable.ic_lock)
+        Text(stringResource(R.string.owner_text))
         SelectionContainer { Text(SET_OWNER_COMMAND, fontFamily = FontFamily.Monospace) }
         SoftButton(onClick = onRefresh, enabled = enabled) { Text(stringResource(R.string.check_again)) }
     }
 }
 
 @Composable
-private fun RemovalDialog(enabled: Boolean, onConfirm: (String) -> Unit, onCancel: () -> Unit) {
+private fun RemovalDialog(basic: Boolean, enabled: Boolean, onConfirm: (String) -> Unit, onCancel: () -> Unit) {
     val password = remember { TextFieldState() }
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text(stringResource(R.string.remove_control_title)) },
+        title = { Text(stringResource(if (basic) R.string.turn_off_basic_title else R.string.remove_control_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.remove_control_text))
+                Text(stringResource(if (basic) R.string.turn_off_basic_text else R.string.remove_control_text))
                 SecretField(password, stringResource(R.string.password))
             }
         },
         confirmButton = {
             SoftTextButton({ onConfirm(password.text.toString()) }, enabled = enabled && password.text.isNotEmpty()) {
-                Text(stringResource(R.string.remove_control))
+                Text(stringResource(if (basic) R.string.turn_off_basic else R.string.remove_control))
             }
         },
         dismissButton = { SoftTextButton(onCancel) { Text(stringResource(R.string.cancel)) } },

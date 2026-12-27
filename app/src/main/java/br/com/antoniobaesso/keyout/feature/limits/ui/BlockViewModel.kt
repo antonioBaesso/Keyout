@@ -2,9 +2,11 @@ package br.com.antoniobaesso.keyout.feature.limits.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.ControlMode
 import br.com.antoniobaesso.keyout.feature.limits.domain.GrantResult
 import br.com.antoniobaesso.keyout.feature.limits.domain.LimitEnforcer
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -12,7 +14,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 sealed interface BlockMessage {
     data object WrongPassword : BlockMessage
@@ -24,6 +25,8 @@ sealed interface BlockMessage {
 data class BlockUiState(
     val blocked: List<String> = emptyList(),
     val selected: String? = null,
+    /** App aberto que o responsável suspendeu, e não o tempo. Só na proteção básica. */
+    val suspended: String? = null,
     val hasUsageAccess: Boolean = true,
     val working: Boolean = false,
     val message: BlockMessage? = null,
@@ -34,17 +37,20 @@ data class BlockUiState(
 @HiltViewModel
 class BlockViewModel @Inject constructor(private val enforcer: LimitEnforcer) : ViewModel() {
     private val local = MutableStateFlow(BlockUiState())
-    val state = combine(local, enforcer.status) { state, status ->
+    private val opened = MutableStateFlow<String?>(null)
+    val state = combine(local, opened, enforcer.status) { state, opened, status ->
         val blocked = status.blocked.sorted()
         state.copy(
             blocked = blocked,
             selected = choose(state.selected, blocked),
-            hasUsageAccess = status.hasUsageAccess || !status.active,
+            suspended = opened?.takeIf { it in status.suspendedByHand },
+            hasUsageAccess = status.hasUsageAccess || status.mode != ControlMode.DeviceOwner,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, BlockUiState())
 
     /** Chamado a cada abertura da tela. [packageName] é null quando não se sabe qual app foi tocado. */
     fun open(packageName: String?) {
+        opened.value = packageName
         local.update { it.copy(selected = packageName, message = null, released = null) }
         attempt { enforcer.check() }
     }

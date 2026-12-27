@@ -10,36 +10,46 @@ import android.os.Build
 import android.os.UserManager
 import android.provider.Settings
 import android.telecom.TelecomManager
+import android.util.Log
 import br.com.antoniobaesso.keyout.AdminReceiver
 import br.com.antoniobaesso.keyout.R
+import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.ControlMode
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.ControlledApp
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.DeviceControlStatus
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.DeviceController
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
 
 class DevicePolicyController @Inject constructor(
     @param:ApplicationContext private val context: Context,
+    private val basic: BasicProtection,
 ) : DeviceController {
     private val policyManager = context.getSystemService(DevicePolicyManager::class.java)
     private val packageManager = context.packageManager
     private val admin = ComponentName(context, AdminReceiver::class.java)
 
     override suspend fun status(): DeviceControlStatus = withContext(Dispatchers.IO) {
-        if (!policyManager.isDeviceOwnerApp(context.packageName)) {
-            return@withContext DeviceControlStatus(isDeviceOwner = false)
+        when (val mode = controlMode(context)) {
+            ControlMode.Off -> DeviceControlStatus(mode)
+            ControlMode.Basic -> DeviceControlStatus(mode, apps = launcherApps())
+            ControlMode.DeviceOwner -> DeviceControlStatus(
+                mode = mode,
+                uninstallBlocked = policyManager.isUninstallBlocked(admin, context.packageName),
+                apps = launcherApps(),
+            )
         }
-        DeviceControlStatus(
-            isDeviceOwner = true,
-            uninstallBlocked = policyManager.isUninstallBlocked(admin, context.packageName),
-            apps = launcherApps(),
-        )
     }
 
-    override suspend fun isDeviceOwner(): Boolean = withContext(Dispatchers.IO) {
-        policyManager.isDeviceOwnerApp(context.packageName)
+    override suspend fun mode(): ControlMode = withContext(Dispatchers.IO) { controlMode(context) }
+
+    override suspend fun setBasic(enabled: Boolean) = withContext(Dispatchers.IO) { basic.setEnabled(enabled) }
+
+    override suspend fun adoptBasic() = withContext(Dispatchers.IO) {
+        if (!basic.isEnabled) return@withContext
+        setSuspended(basic.suspended, true)
+        basic.setEnabled(false)
     }
 
     override suspend fun isUninstallBlocked(): Boolean = withContext(Dispatchers.IO) {
@@ -47,6 +57,7 @@ class DevicePolicyController @Inject constructor(
     }
 
     override suspend fun suspendedPackages(): Set<String> = withContext(Dispatchers.IO) {
+        if (!isOwner) return@withContext basicSuspended()
         packageManager.getInstalledApplications(0)
             .map { it.packageName }
             .filter(::isSuspended)
@@ -54,7 +65,7 @@ class DevicePolicyController @Inject constructor(
     }
 
     override suspend fun suspendedAmong(packages: Set<String>): Set<String> = withContext(Dispatchers.IO) {
-        packages.filter(::isSuspended).toSet()
+        if (isOwner) packages.filter(::isSuspended).toSet() else packages intersect basicSuspended()
     }
 
     override suspend fun setSuspended(packages: Set<String>, suspended: Boolean): Set<String> =
@@ -63,7 +74,12 @@ class DevicePolicyController @Inject constructor(
             val refused = if (suspended) packages intersect protectedPackages() else emptySet()
             val allowed = packages - refused
             if (allowed.isEmpty()) return@withContext refused
-            refused + policyManager.setPackagesSuspended(admin, allowed.toTypedArray(), suspended)
+            if (isOwner) {
+                refused + policyManager.setPackagesSuspended(admin, allowed.toTypedArray(), suspended)
+            } else {
+                basic.setSuspended(allowed, suspended)
+                refused
+            }
         }
 
     override suspend fun setUninstallBlocked(blocked: Boolean) = withContext(Dispatchers.IO) {
@@ -107,11 +123,20 @@ class DevicePolicyController @Inject constructor(
     // Obsoleto e sem substituto: é a única forma de sair do modo Device Owner sem restaurar o aparelho.
     @Suppress("DEPRECATION")
     override suspend fun clearDeviceOwner() = withContext(Dispatchers.IO) {
+        // Se a proteção básica foi usada antes, ela não pode voltar sozinha. Mas uma falha ao gravar isso não pode
+        // prender o responsável no modo Device Owner.
+        try {
+            basic.setEnabled(false)
+        } catch (e: IllegalStateException) {
+            Log.w("DevicePolicyController", "A proteção básica não foi apagada", e)
+        }
         policyManager.clearDeviceOwnerApp(context.packageName)
     }
 
     private fun launcherApps(): List<ControlledApp> {
         val protected = protectedPackages()
+        val covered = basicSuspended()
+        val isSuspended: (String) -> Boolean = if (isOwner) ::isSuspended else covered::contains
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         return packageManager.queryIntentActivities(intent, 0)
             .map { it.activityInfo.applicationInfo }
@@ -125,6 +150,15 @@ class DevicePolicyController @Inject constructor(
                 )
             }
             .sortedBy { it.label.lowercase() }
+    }
+
+    private val isOwner get() = policyManager.isDeviceOwnerApp(context.packageName)
+
+    /** Confere de novo os protegidos: um app já suspenso pode ter virado o launcher ou o telefone padrão. */
+    private fun basicSuspended(): Set<String> {
+        if (controlMode(context) != ControlMode.Basic) return emptySet()
+        val stored = basic.suspended
+        return if (stored.isEmpty()) stored else stored - protectedPackages()
     }
 
     private fun isSuspended(packageName: String): Boolean = try {

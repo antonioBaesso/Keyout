@@ -1,5 +1,6 @@
 package br.com.antoniobaesso.keyout.feature.devicecontrol
 
+import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.ControlMode
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.ControlledApp
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.DeviceControlStatus
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.DeviceController
@@ -21,12 +22,30 @@ class FakeDeviceController(
     override suspend fun status(): DeviceControlStatus {
         statusFailure?.let { throw it }
         val apps = listOf("a", "b").map { ControlledApp(it, it.uppercase(), it in suspended) }
-        return DeviceControlStatus(owner, blocked, if (owner) apps else emptyList())
+        return DeviceControlStatus(mode(), blocked, if (mode() != ControlMode.Off) apps else emptyList())
     }
 
     var monitoring = false
 
-    override suspend fun isDeviceOwner(): Boolean = owner
+    var basic = false
+
+    override suspend fun mode() = when {
+        owner -> ControlMode.DeviceOwner
+        basic -> ControlMode.Basic
+        else -> ControlMode.Off
+    }
+
+    override suspend fun adoptBasic() {
+        if (basic) calls += "adopt"
+        basic = false
+    }
+
+    override suspend fun setBasic(enabled: Boolean) {
+        failure?.let { throw it }
+        calls += if (enabled) "basic" else "unbasic"
+        basic = enabled
+        suspended.clear()
+    }
 
     override suspend fun suspendedAmong(packages: Set<String>): Set<String> = packages intersect suspended
 

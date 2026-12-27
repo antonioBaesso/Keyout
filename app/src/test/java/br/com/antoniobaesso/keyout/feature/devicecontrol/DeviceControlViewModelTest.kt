@@ -1,5 +1,6 @@
 package br.com.antoniobaesso.keyout.feature.devicecontrol
 
+import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.ControlMode
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.PolicyLock
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.RemoveDeviceControl
 import br.com.antoniobaesso.keyout.feature.devicecontrol.ui.DeviceControlMessage
@@ -28,7 +29,8 @@ import org.junit.Test
 class DeviceControlViewModelTest {
     private val controller = FakeDeviceController()
     private val auth = testAuth().also { runBlocking { it.setUp() } }
-    private val viewModel by lazy { DeviceControlViewModel(controller, RemoveDeviceControl(controller, auth, PolicyLock())) }
+    private val lock = PolicyLock()
+    private val viewModel by lazy { DeviceControlViewModel(controller, RemoveDeviceControl(controller, auth, lock), lock) }
     private val state get() = viewModel.state.value
 
     @Before
@@ -46,7 +48,7 @@ class DeviceControlViewModelTest {
         advanceUntilIdle()
 
         assertFalse(state.working)
-        assertTrue(state.status!!.isDeviceOwner)
+        assertEquals(ControlMode.DeviceOwner, state.status!!.mode)
     }
 
     @Test
@@ -95,7 +97,7 @@ class DeviceControlViewModelTest {
         advanceUntilIdle()
 
         assertEquals(DeviceControlMessage.Removed, state.message)
-        assertFalse(state.status!!.isDeviceOwner)
+        assertEquals(ControlMode.Off, state.status!!.mode)
         assertFalse(state.confirmingRemoval)
     }
 
@@ -107,7 +109,7 @@ class DeviceControlViewModelTest {
         advanceUntilIdle()
 
         assertEquals(DeviceControlMessage.Failed, state.message)
-        assertTrue(state.status!!.isDeviceOwner)
+        assertEquals(ControlMode.DeviceOwner, state.status!!.mode)
         assertFalse(state.working)
     }
 
@@ -153,6 +155,33 @@ class DeviceControlViewModelTest {
 
         assertEquals(DeviceControlMessage.Wait(30_000), state.message)
         assertTrue(controller.calls.isEmpty())
-        assertTrue(state.status!!.isDeviceOwner)
+        assertEquals(ControlMode.DeviceOwner, state.status!!.mode)
+    }
+
+    @Test
+    fun `ativa a protecao basica e so desativa com a senha`() = runTest {
+        controller.owner = false
+        viewModel.enableBasic()
+        advanceUntilIdle()
+        assertEquals(ControlMode.Basic, state.status!!.mode)
+
+        viewModel.askRemoval()
+        viewModel.confirmRemoval(WRONG)
+        advanceUntilIdle()
+        assertEquals(ControlMode.Basic, state.status!!.mode)
+
+        viewModel.askRemoval()
+        viewModel.confirmRemoval(PASSWORD)
+        advanceUntilIdle()
+        assertEquals(ControlMode.Off, state.status!!.mode)
+        assertEquals(listOf("basic", "unbasic"), controller.calls)
+    }
+
+    @Test
+    fun `com device owner a protecao basica nao e ligada`() = runTest {
+        viewModel.enableBasic()
+        advanceUntilIdle()
+        assertEquals(ControlMode.DeviceOwner, state.status!!.mode)
+        assertTrue(controller.calls.isEmpty())
     }
 }
