@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -32,9 +31,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,7 +47,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -62,6 +58,8 @@ import br.com.antoniobaesso.keyout.R
 import br.com.antoniobaesso.keyout.core.ui.AppCard
 import br.com.antoniobaesso.keyout.core.ui.AppIcon
 import br.com.antoniobaesso.keyout.core.ui.CardTitle
+import br.com.antoniobaesso.keyout.core.ui.HeroColors
+import br.com.antoniobaesso.keyout.core.ui.LimitTints
 import br.com.antoniobaesso.keyout.core.ui.PageTitle
 import br.com.antoniobaesso.keyout.core.ui.SecretField
 import br.com.antoniobaesso.keyout.core.ui.SoftButton
@@ -109,7 +107,12 @@ fun DeviceAppsRoute(
             }
         }
         else -> AppList(status.apps, limits, summary, notice) { app ->
-            AppCard {
+            val tint = when (app.packageName) {
+                in limits.blocked -> LimitTints.exhausted
+                in limits.limited -> LimitTints.withinLimit
+                else -> null
+            }
+            AppCard(tint = tint) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     AppIcon(app.packageName, 44.dp)
                     Column(Modifier.weight(1f)) {
@@ -242,6 +245,7 @@ private fun SearchField(query: String, onChange: (String) -> Unit, modifier: Mod
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            focusedBorderColor = HeroColors.action,
             unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
         ),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -282,23 +286,7 @@ fun DeviceSettingsRoute(
                 AppCard {
                     CardTitle(stringResource(R.string.protection), R.drawable.ic_shield)
                     Text(stringResource(R.string.owner_active))
-                    Row(
-                        Modifier.toggleable(
-                            value = status.uninstallBlocked,
-                            enabled = !state.working,
-                            role = Role.Switch,
-                            onValueChange = viewModel::setUninstallBlocked,
-                        ).minimumInteractiveComponentSize(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(stringResource(R.string.block_uninstall), Modifier.weight(1f))
-                        Switch(checked = status.uninstallBlocked, onCheckedChange = null, enabled = !state.working)
-                    }
-                    Text(
-                        stringResource(R.string.block_uninstall_text),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Text(stringResource(R.string.uninstall_text))
                 }
                 password()
                 RemoveControl(!state.working, viewModel::askRemoval)
@@ -371,7 +359,6 @@ private fun MessageDialog(message: DeviceControlMessage, onDismiss: () -> Unit) 
         is DeviceControlMessage.ExitBlocked ->
             stringResource(R.string.message_exit_blocked, message.packages.map { appName(it) }.joinToString())
         DeviceControlMessage.ExitUninstallBlocked -> stringResource(R.string.message_exit_uninstall_blocked)
-        DeviceControlMessage.UninstallNotConfirmed -> stringResource(R.string.message_uninstall_not_confirmed)
         DeviceControlMessage.WrongPassword -> stringResource(R.string.message_wrong_password)
         is DeviceControlMessage.Wait -> stringResource(R.string.message_wait, formatWait(message.remainingMs))
         DeviceControlMessage.Failed -> stringResource(R.string.message_failed)

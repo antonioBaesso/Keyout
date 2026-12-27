@@ -87,6 +87,14 @@ object HeroColors {
     val onAction = Color(0xFF26194F)
 }
 
+/** Tons claros dos cartões de apps com limite de tempo. */
+object LimitTints {
+    val withinLimit: Color
+        @Composable get() = if (isSystemInDarkTheme()) Color(0xFF4A3420) else Color(0xFFFFE8CF)
+    val exhausted: Color
+        @Composable get() = if (isSystemInDarkTheme()) Color(0xFF4E2429) else Color(0xFFFFDEDB)
+}
+
 private val KeyoutTypography = Typography().run {
     fun TextStyle.manrope(weight: FontWeight? = null) = copy(fontFamily = Manrope, fontWeight = weight ?: fontWeight)
     copy(

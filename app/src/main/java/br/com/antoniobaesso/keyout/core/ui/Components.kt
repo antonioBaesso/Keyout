@@ -1,6 +1,8 @@
 package br.com.antoniobaesso.keyout.core.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,10 +22,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -35,11 +41,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import br.com.antoniobaesso.keyout.R
-import br.com.antoniobaesso.keyout.core.ui.AppCard
-import br.com.antoniobaesso.keyout.core.ui.BrandBar
-import br.com.antoniobaesso.keyout.core.ui.CardTitle
-import br.com.antoniobaesso.keyout.core.ui.PageTitle
-import br.com.antoniobaesso.keyout.core.ui.Tag
 
 /** Barra do topo com a marca. */
 @Composable
@@ -52,14 +53,14 @@ fun BrandBar() {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
-                    Modifier.size(36.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp)),
+                    Modifier.size(36.dp).background(HeroColors.background, RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         painterResource(R.drawable.ic_brand),
                         contentDescription = null,
                         Modifier.size(24.dp),
-                        tint = MaterialTheme.colorScheme.onPrimary,
+                        tint = HeroColors.action,
                     )
                 }
                 val dot = MaterialTheme.colorScheme.primary
@@ -85,17 +86,28 @@ fun PageTitle(title: String, text: String) {
     }
 }
 
+/** Com [tint], a cor surge aos poucos no topo do cartão e se desfaz até a base. */
 @Composable
-fun AppCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun AppCard(modifier: Modifier = Modifier, tint: Color? = null, content: @Composable ColumnScope.() -> Unit) {
+    val surface = MaterialTheme.colorScheme.surfaceContainerLowest
+    var target by remember { mutableStateOf(surface) }
+    LaunchedEffect(tint, surface) { target = tint ?: surface }
+    val top by animateColorAsState(target, tween(TINT_MS), label = "cartão")
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        color = surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+        Column(
+            Modifier.background(Brush.verticalGradient(listOf(top, surface))).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = content,
+        )
     }
 }
+
+private const val TINT_MS = 700
 
 @Composable
 fun CardTitle(text: String, @DrawableRes icon: Int? = null) {

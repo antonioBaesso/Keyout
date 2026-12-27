@@ -4,7 +4,6 @@
     <string name="owner_inactive">O Keyout não é o proprietário do dispositivo. Em um emulador sem contas, execute:</string>
     <string name="status_unavailable">Não foi possível ler o estado do aparelho.</string>
     <string name="check_again">Verificar novamente</string>
-    <string name="block_uninstall">Bloquear desinstalação do Keyout</string>
     <string name="remove_control">Remover controle</string>
     <string name="remove_control_title">Remover o controle deste aparelho?</string>
     <string name="remove_control_text">Os apps suspensos serão reativados, a desinstalação será liberada e o Keyout deixará de ser o Device Owner. É o caminho para desinstalar o app.</string>
@@ -17,7 +16,6 @@
     <string name="message_exit_uninstall_blocked">O controle não foi removido. A desinstalação continua bloqueada.</string>
     <string name="message_failed">A operação falhou. Nenhuma confirmação foi recebida do sistema.</string>
     <string name="message_removed">Controle removido. O Keyout já pode ser desinstalado.</string>
-    <string name="message_uninstall_not_confirmed">O sistema não confirmou a mudança. Confira se a desinstalação está mesmo bloqueada.</string>
     <string name="message_wrong_password">Senha incorreta. O controle não foi removido.</string>
     <string name="message_wait">O controle não foi removido. Muitas tentativas erradas: tente de novo em %1$s.</string>
     <string name="password">Senha do responsável</string>
@@ -124,7 +122,6 @@
     <string name="filter_limited">Com limite %1$d</string>
     <string name="filter_suspended">Suspensos %1$d</string>
     <string name="suspended_by_hand">Suspenso manualmente</string>
-    <string name="block_uninstall_text">Mesmo com a opção desligada, o Android não deixa desinstalar o Keyout enquanto ele controla o aparelho. Para desinstalar, use “Remover controle”.</string>
     <string name="uninstall">Desinstalar</string>
     <string name="not_now">Agora não</string>
     <string name="change_password">Alterar senha</string>
@@ -133,4 +130,5 @@
     <string name="current_password">Senha atual</string>
     <string name="password_changed">Senha alterada</string>
     <string name="password_changed_text">Use a nova senha a partir de agora. O código de recuperação continua o mesmo.</string>
+    <string name="uninstall_text">Enquanto for o Device Owner, o Keyout não pode ser desinstalado. Para desinstalar, primeiro toque em “Remover controle”, no fim desta tela.</string>
 </resources>

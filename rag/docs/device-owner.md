@@ -14,7 +14,8 @@ adb shell dpm set-device-owner br.com.antoniobaesso.keyout/.AdminReceiver
 Caminho normal: no app, "Remover controle", que pede a senha do responsável. Ele reativa os apps, libera a desinstalação e só então remove.
 No fim, oferece desinstalar o Keyout.
 
-Desligar "Bloquear desinstalação" não basta: o Android recusa desinstalar qualquer Device Owner.
+O Android recusa desinstalar qualquer Device Owner, por isso não há opção para bloquear a desinstalação: a aba
+Configurações só explica que é preciso remover o controle antes.
 
 Plano B, só no build de debug (`testOnly`):
 ```bash
@@ -38,7 +39,7 @@ adb shell dpm list-owners
 adb shell dumpsys package $APP | grep "User 0:"          # suspended=true
 adb shell monkey -p $APP -c android.intent.category.LAUNCHER 1
 #    Toque em "Reativar" e repita: suspended=false e o Chrome abre
-# 3. Ligue "Bloquear desinstalação do Keyout"
+# 3. Com o Keyout como Device Owner, a desinstalação é recusada
 adb uninstall $PKG                                       # Failure [DELETE_FAILED_DEVICE_POLICY_MANAGER]
 # 4. Suspenda o Chrome, toque em "Remover controle" e confirme
 adb shell dpm list-owners                                # sem o Keyout
