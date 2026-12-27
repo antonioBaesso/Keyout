@@ -12,6 +12,7 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?logo=kotlin&logoColor=white)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)
 ![Android](https://img.shields.io/badge/Android-11%2B-3DDC84?logo=android&logoColor=white)
+[![MIT License](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
 [Features](#features) · [Screens](#screens) · [With or without Device Owner](#with-or-without-device-owner) · [Tech stack](#tech-stack) · [Architecture](#architecture) · [Getting started](#getting-started) · [Built with AI](#built-with-ai)
 
@@ -111,7 +112,7 @@ The mode is chosen in **Settings**, inside the app.
 | Android APIs | `DevicePolicyManager`, `UsageStatsManager` and a foreground service |
 | Security | PBKDF2 with a random salt for the password |
 | Testing | JUnit, `kotlinx-coroutines-test` and instrumented tests |
-| Quality | GitHub Actions, Android Lint and an automated architecture check |
+| Quality | GitHub Actions (including an emulator), Android Lint and an automated architecture check |
 
 ## Architecture
 
@@ -142,12 +143,23 @@ app/src/main/java/br/com/antoniobaesso/keyout/
 - **Checks adapt to the remaining time** and only run while the screen is on, to save battery.
 - **The emergency exit came before the restrictions:** every applied policy is undone when control is removed.
 - **Same rules in both modes:** only the way of blocking changes, behind an interface in `domain`.
-- **No internet permission:** the usage history never leaves the device.
+- **No internet permission:** the usage history never leaves the device. The password, limits and history are also
+  excluded from Android backups and device transfers.
 
 More details, in Portuguese: [usage limits](rag/docs/limites.md), [Device Owner](rag/docs/device-owner.md) and
 [interface](rag/docs/interface.md).
 
 ## Getting started
+
+### Install the app
+
+Download the APK from the [latest release](https://github.com/antonioBaesso/Keyout/releases/latest) on a phone running
+Android 11 or higher, open it, and allow installing from that source. Then create the password, write down the recovery
+code and choose the [protection](#basic-protection).
+
+To uninstall, see [how to remove Keyout](docs/removing.md).
+
+### Build from source
 
 **Requirements:** an Android Studio version compatible with Android Gradle Plugin 9.5, Android SDK 37.1, and a phone or
 emulator running Android 11 (API 30) or higher. On a phone, turn on USB debugging.
@@ -208,12 +220,20 @@ The process rules are in [CLAUDE.md](CLAUDE.md) (in Portuguese).
 
 ## Project status
 
-Working, and tested on an emulator and on a Samsung Galaxy S25. Next steps: testing on devices from other manufacturers
-and an accessibility review with TalkBack.
+Working, and tested on an emulator and on a Samsung Galaxy S25.
+
+Roadmap:
+
+- [Accessibility review with TalkBack](https://github.com/antonioBaesso/Keyout/issues/9)
+- [Testing on devices from other manufacturers](https://github.com/antonioBaesso/Keyout/issues/10)
 
 ## Contributing
 
 Suggestions and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) (in Portuguese).
+
+## License
+
+[MIT](LICENSE)
 
 ## Author
 

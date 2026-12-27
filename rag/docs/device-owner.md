@@ -54,9 +54,7 @@ Confirma pela API que `isUninstallBlocked` responde `true` e testa a gravação 
 separado. Não use `connectedDebugAndroidTest`: ele desinstala o app no final.
 ```bash
 ./gradlew assembleDebug assembleDebugAndroidTest
-adb install -r -t app/build/outputs/apk/debug/app-debug.apk
-adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-adb shell am instrument -w -r br.com.antoniobaesso.keyout.test/androidx.test.runner.AndroidJUnitRunner
+./harness/instrumented.sh   # instala, ativa o Device Owner e roda; o CI usa o mesmo script
 ```
 
 ## Senha do responsável
@@ -70,3 +68,9 @@ adb shell am instrument -w -r br.com.antoniobaesso.keyout.test/androidx.test.run
   Android é Java. O hash é idêntico. No emulador (API 37), conferir a senha caiu de 2,4 s para 1,4 s.
 - As telas só têm animação de entrada: uma transição de saída deixaria a área do responsável visível ao bloquear.
 - `FLAG_SECURE` deixa as capturas de tela pretas. Para automatizar, use `uiautomator dump`.
+
+## Versão de release
+- A assinatura usa `keystore.properties`, na raiz e fora do Git. Sem esse arquivo, o APK sai sem assinatura, como no CI.
+- Só a release passa pelo R8. Antes de publicar, instale o APK de release em emulador e confira senha, bloqueio e
+  "Remover controle": um erro do R8 já fez o app fechar ao abrir sem que lint, testes ou build acusassem.
+- O guia de remoção para usuários está em `docs/remover.md` e `docs/removing.md`.

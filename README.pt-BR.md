@@ -12,6 +12,7 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?logo=kotlin&logoColor=white)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)
 ![Android](https://img.shields.io/badge/Android-11%2B-3DDC84?logo=android&logoColor=white)
+[![Licença MIT](https://img.shields.io/badge/Licen%C3%A7a-MIT-blue)](LICENSE)
 
 [Funcionalidades](#funcionalidades) · [Telas](#telas) · [Com ou sem Device Owner](#com-ou-sem-device-owner) · [Tecnologias](#tecnologias) · [Arquitetura](#arquitetura) · [Como executar](#como-executar) · [Desenvolvimento com IA](#desenvolvimento-com-ia)
 
@@ -111,7 +112,7 @@ O modo é escolhido em **Configurações**, dentro do app.
 | APIs do Android | `DevicePolicyManager`, `UsageStatsManager` e serviço em primeiro plano |
 | Segurança | PBKDF2 com salt aleatório para a senha |
 | Testes | JUnit, `kotlinx-coroutines-test` e testes instrumentados |
-| Qualidade | GitHub Actions, Android Lint e verificação automática da arquitetura |
+| Qualidade | GitHub Actions (com emulador), Android Lint e verificação automática da arquitetura |
 
 ## Arquitetura
 
@@ -142,12 +143,23 @@ app/src/main/java/br/com/antoniobaesso/keyout/
 - **A conferência se adapta ao tempo restante** e só roda com a tela ligada, para poupar bateria.
 - **A saída de emergência veio antes das restrições:** toda política aplicada é desfeita ao remover o controle.
 - **As mesmas regras nos dois modos:** só a forma de bloquear muda, atrás de uma interface em `domain`.
-- **Sem permissão de internet:** o histórico de uso não sai do aparelho.
+- **Sem permissão de internet:** o histórico de uso não sai do aparelho. A senha, os limites e o histórico também ficam
+  fora dos backups e das transferências do Android.
 
 Mais detalhes em [limites de uso](rag/docs/limites.md), [Device Owner](rag/docs/device-owner.md) e
 [interface](rag/docs/interface.md).
 
 ## Como executar
+
+### Instalar o app
+
+Baixe o APK da [última versão](https://github.com/antonioBaesso/Keyout/releases/latest) em um celular com Android 11 ou
+superior, abra o arquivo e permita a instalação por essa fonte. Depois, crie a senha, anote o código de recuperação e
+escolha a [proteção](#proteção-básica).
+
+Para desinstalar, veja [como remover o Keyout](docs/remover.md).
+
+### Compilar o projeto
 
 **Requisitos:** Android Studio compatível com o Android Gradle Plugin 9.5, Android SDK 37.1 e um celular ou emulador
 com Android 11 (API 30) ou superior. No celular, ative a depuração USB.
@@ -208,12 +220,20 @@ As regras do processo estão em [CLAUDE.md](CLAUDE.md).
 
 ## Situação do projeto
 
-Funcional e testado em emulador e em um Samsung Galaxy S25. Próximos passos: testes em aparelhos de outros fabricantes
-e revisão de acessibilidade com o TalkBack.
+Funcional e testado em emulador e em um Samsung Galaxy S25.
+
+Próximos passos:
+
+- [Revisão de acessibilidade com o TalkBack](https://github.com/antonioBaesso/Keyout/issues/9)
+- [Testes em aparelhos de outros fabricantes](https://github.com/antonioBaesso/Keyout/issues/10)
 
 ## Contribuir
 
 Sugestões e pull requests são bem-vindos. Veja [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Licença
+
+[MIT](LICENSE)
 
 ## Autor
 
