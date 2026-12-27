@@ -16,6 +16,10 @@
     dia livre o app não bloqueia, mesmo sem o acesso ao uso, e o tempo não conta para o limite. O calendário
     continua mostrando o uso real.
 12. A configuração abre pelo botão do cartão ou tocando no ícone ou no nome do app.
+13. Sem Device Owner, o responsável pode ativar a proteção básica. Um app sem tempo, ou suspenso por ele, é coberto pela
+    tela de senha sempre que for aberto, inclusive depois de reiniciar. Desativar pede a senha e desliga tudo.
+14. A proteção básica avisa na tela o que não impede e quais permissões faltam. Ela nunca volta sozinha depois de o
+    Device Owner ser removido.
 
 ## Como funciona
 - `MonitorService` (serviço em primeiro plano, tipo `systemExempted`, permitido ao Device Owner) chama
@@ -38,14 +42,27 @@
   fabricante, o caminho é a notificação do Keyout.
 - `PolicyLock` impede que o serviço suspenda um app de novo durante a saída de emergência.
 
+## Proteção básica (sem Device Owner)
+- `ControlMode` diz o modo em vigor. O Device Owner tem prioridade. As regras de `LimitEnforcer` são as mesmas: no
+  modo básico, `setSuspended` só guarda a lista de apps a cobrir (`BasicProtection`).
+- O serviço vê pelos eventos de uso qual app está em primeiro plano e abre a `BlockActivity` por cima. Abrir uma tela
+  a partir do segundo plano é permitido a quem tem a permissão de sobreposição (`SYSTEM_ALERT_WINDOW`):
+  https://developer.android.com/guide/components/activities/background-starts
+- O serviço usa o tipo `specialUse`, porque `systemExempted` é reservado ao Device Owner.
+- Sem o acesso ao uso ou sem a sobreposição, nada é bloqueado. O app mostra o aviso, mas não diz que bloqueou.
+- O launcher e o telefone padrão são conferidos a cada leitura: um app já bloqueado que vire o padrão deixa de ser coberto.
+- Em tela dividida, a `BlockActivity` leva à tela inicial, para o app bloqueado não ficar em uso ao lado dela.
+- Ao ativar o Device Owner, os apps suspensos à mão passam a ser suspensos pelo Android (`adoptBasic`).
+- Não impede: desinstalar, forçar a parada, tirar as permissões, mudar a data, nem vídeo em janela flutuante.
+
 ## Acesso ao uso
 É uma permissão especial, que o responsável ativa nas configurações; o Device Owner não consegue concedê-la.
-Se for desligada, os apps com limite ficam bloqueados até ela voltar. No emulador:
+Se for desligada com o Device Owner ativo, os apps com limite ficam bloqueados até ela voltar. No emulador:
 ```bash
 adb shell appops set br.com.antoniobaesso.keyout GET_USAGE_STATS allow
 ```
 
 ## Data e hora
-Mudar a data para o dia seguinte zeraria os limites. Por isso, enquanto houver algum limite, o Keyout ativa
+Mudar a data para o dia seguinte zeraria os limites. Por isso, com Device Owner e enquanto houver algum limite, o Keyout ativa
 `DISALLOW_CONFIG_DATE_TIME`: ninguém altera data, hora nem fuso nas configurações, nem o responsável. Para
 corrigir a hora, remova os limites ou o controle. A hora automática não é ligada pelo Keyout.

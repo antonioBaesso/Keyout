@@ -28,6 +28,11 @@ pode configurar, parar nem desinstalar o Keyout.
 - Durante o desenvolvimento, não ativar DISALLOW_FACTORY_RESET e usar aparelho de teste
   ou emulador.
 
+## Modo alternativo: proteção básica, sem Device Owner
+- Para o celular pessoal ou para experimentar. O Keyout cobre o app bloqueado com a tela de senha.
+- Exige acesso ao uso e sobreposição a outros apps. Não impede desinstalar nem parar o Keyout, e a tela diz isso.
+- Detalhes em `limites.md`.
+
 ## Execução em segundo plano
 - Com o aparelho desligado nada executa; ao ligar, restaurar tudo (BOOT_COMPLETED).
 - Serviço em primeiro plano com notificação visível para medir o uso.

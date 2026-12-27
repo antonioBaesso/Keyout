@@ -5,7 +5,7 @@
   e um cartão por app, em lista vertical e não em grade. Os filtros ficam presos no topo e a pesquisa
   flutua acima da barra de abas, sempre visível, com a lista passando por trás.
 - **Calendário:** mês, gráfico do tempo por dia e apps do dia escolhido, um cartão abaixo do outro.
-- **Configurações:** permissões, proteção, troca de senha e remoção do controle.
+- **Configurações:** escolha da proteção (básica ou completa), permissões, proteção em vigor, troca de senha e remoção do controle.
 - **Senha e tela de bloqueio:** mesmas cores e fonte. A de bloqueio não tem a barra da marca, para os botões
   caberem acima do teclado.
 
