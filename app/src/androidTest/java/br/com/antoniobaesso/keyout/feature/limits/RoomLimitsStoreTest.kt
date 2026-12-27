@@ -1,26 +1,39 @@
 package br.com.antoniobaesso.keyout.feature.limits
 
+import android.content.Intent
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import br.com.antoniobaesso.keyout.feature.history.data.RoomUsageHistory
+import br.com.antoniobaesso.keyout.feature.history.domain.AppUse
+import br.com.antoniobaesso.keyout.feature.history.domain.DayUse
+import br.com.antoniobaesso.keyout.feature.limits.data.AppNames
+import br.com.antoniobaesso.keyout.feature.limits.data.LauncherAppNames
 import br.com.antoniobaesso.keyout.feature.limits.data.LimitsDatabase
 import br.com.antoniobaesso.keyout.feature.limits.data.RoomLimitsStore
 import br.com.antoniobaesso.keyout.feature.limits.domain.SavedUsage
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDate
+import java.time.YearMonth
 
 /** Banco em memória: não toca nos limites reais do app. */
 @RunWith(AndroidJUnit4::class)
 class RoomLimitsStoreTest {
+    private val installed = mutableMapOf<String, String>()
+    private val names = object : AppNames {
+        override suspend fun find(packages: Collection<String>) = installed.filterKeys { it in packages }
+    }
     private val database = Room.inMemoryDatabaseBuilder(
         InstrumentationRegistry.getInstrumentation().targetContext,
         LimitsDatabase::class.java,
     ).build()
-    private val store = RoomLimitsStore(database.dao())
+    private val store = RoomLimitsStore(database.dao(), names)
 
     @After
     fun tearDown() = database.close()
@@ -51,5 +64,35 @@ class RoomLimitsStoreTest {
 
         assertEquals(SavedUsage(mapOf("a" to 3000L, "b" to 1L), untilMs = 9), store.usage("2026-12-26"))
         assertNull(store.usage("2026-12-27"))
+    }
+
+    @Test
+    fun historicoMostraSoAppsComNomeEContinuaDepoisDeDesinstalar() = runBlocking {
+        val history = RoomUsageHistory(database.dao())
+        assertNull(history.firstDay().first())
+        installed += mapOf("jogo" to "Jogo", "chrome" to "Chrome")
+        store.saveUsage("2026-11-30", SavedUsage(mapOf("sistema" to 9L), untilMs = 1))
+        store.saveUsage("2026-12-01", SavedUsage(mapOf("jogo" to 5L, "chrome" to 7L, "sistema" to 99L), untilMs = 1))
+        store.saveUsage("2027-01-01", SavedUsage(mapOf("jogo" to 1L), untilMs = 1))
+        installed.clear()
+        store.saveUsage("2026-12-31", SavedUsage(mapOf("jogo" to 2L), untilMs = 1))
+
+        val expected = mapOf(
+            LocalDate.of(2026, 12, 1) to DayUse(listOf(AppUse("chrome", "Chrome", 7), AppUse("jogo", "Jogo", 5))),
+            LocalDate.of(2026, 12, 31) to DayUse(listOf(AppUse("jogo", "Jogo", 2))),
+        )
+        assertEquals(expected, history.month(YearMonth.of(2026, 12)).first())
+        assertEquals(LocalDate.of(2026, 12, 1), history.firstDay().first())
+    }
+
+    @Test
+    fun nomesNaoIncluemOLauncherNemOKeyout() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val launcher = context.packageManager.resolveActivity(home, 0)!!.activityInfo.packageName
+
+        val found = LauncherAppNames(context).find(listOf(context.packageName, launcher, "com.android.settings", "nao.existe"))
+
+        assertEquals(setOf("com.android.settings"), found.keys)
     }
 }

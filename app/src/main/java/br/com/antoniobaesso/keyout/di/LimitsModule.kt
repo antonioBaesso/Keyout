@@ -2,6 +2,10 @@ package br.com.antoniobaesso.keyout.di
 
 import android.content.Context
 import androidx.room.Room
+import br.com.antoniobaesso.keyout.feature.history.data.RoomUsageHistory
+import br.com.antoniobaesso.keyout.feature.history.domain.UsageHistory
+import br.com.antoniobaesso.keyout.feature.limits.data.AppNames
+import br.com.antoniobaesso.keyout.feature.limits.data.LauncherAppNames
 import br.com.antoniobaesso.keyout.feature.limits.data.LimitsDao
 import br.com.antoniobaesso.keyout.feature.limits.data.LimitsDatabase
 import br.com.antoniobaesso.keyout.feature.limits.data.RoomLimitsStore
@@ -30,6 +34,12 @@ object LimitsModule {
 
     @Provides
     fun store(implementation: RoomLimitsStore): LimitsStore = implementation
+
+    @Provides
+    fun names(implementation: LauncherAppNames): AppNames = implementation
+
+    @Provides
+    fun history(implementation: RoomUsageHistory): UsageHistory = implementation
 
     @Provides
     fun usage(implementation: SystemUsageSource): UsageSource = implementation

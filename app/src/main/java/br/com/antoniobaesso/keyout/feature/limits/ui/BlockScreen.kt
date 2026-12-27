@@ -1,14 +1,17 @@
 package br.com.antoniobaesso.keyout.feature.limits.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
@@ -16,9 +19,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.antoniobaesso.keyout.R
 import br.com.antoniobaesso.keyout.core.ui.AppIcon
+import br.com.antoniobaesso.keyout.core.ui.EnterAnimation
 import br.com.antoniobaesso.keyout.core.ui.MinutesPicker
 import br.com.antoniobaesso.keyout.core.ui.SecretField
 import br.com.antoniobaesso.keyout.core.ui.appName
@@ -40,6 +44,7 @@ import br.com.antoniobaesso.keyout.core.ui.formatWait
 import br.com.antoniobaesso.keyout.feature.limits.domain.LimitEnforcer
 
 private val EXTRA_OPTIONS = listOf(5, 15, 30, 60)
+private val BIG_BUTTON = 64.dp
 
 @Composable
 fun BlockRoute(viewModel: BlockViewModel, onReleased: (String) -> Unit, onLeave: () -> Unit) {
@@ -57,48 +62,61 @@ private fun BlockScreen(
     onGrant: (String, Int) -> Unit,
     onLeave: () -> Unit,
 ) {
+    val selected = state.selected
+    val password = remember(selected) { TextFieldState() }
+    var minutes by rememberSaveable { mutableStateOf("15") }
+    val chosen = minutes.toIntOrNull()?.takeIf { it in LimitEnforcer.MINUTES }
     Scaffold { insets ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(insets).imePadding()
-                .verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            val selected = state.selected
-            when {
-                state.blocked.isEmpty() -> if (!state.working) Title(stringResource(R.string.none_blocked))
-                !state.hasUsageAccess -> Title(stringResource(R.string.blocked_no_access))
-                selected == null -> {
-                    Title(stringResource(R.string.choose_blocked))
-                    state.blocked.forEach { AppLine(it, Modifier.clickable { onSelect(it) }) }
+        EnterAnimation(Modifier.fillMaxSize().padding(insets)) {
+            Column(
+                modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
+                    .animateContentSize().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                var onContinue: (() -> Unit)? = null
+                when {
+                    state.blocked.isEmpty() -> if (!state.working) Title(stringResource(R.string.none_blocked))
+                    !state.hasUsageAccess -> Title(stringResource(R.string.blocked_no_access))
+                    selected == null -> {
+                        Title(stringResource(R.string.choose_blocked))
+                        state.blocked.forEach { AppLine(it, Modifier.clickable { onSelect(it) }) }
+                    }
+                    else -> {
+                        Title(stringResource(R.string.time_over))
+                        AppLine(selected)
+                        Text(stringResource(R.string.grant_text))
+                        SecretField(password, stringResource(R.string.password), !state.working)
+                        MinutesPicker(minutes, { minutes = it }, EXTRA_OPTIONS, !state.working)
+                        onContinue = {
+                            if (chosen != null) onGrant(password.text.toString(), chosen)
+                            password.clearText()
+                        }
+                    }
                 }
-                else -> {
-                    Title(stringResource(R.string.time_over))
-                    AppLine(selected)
-                    GrantForm(state, onGrant)
-                }
+                Actions(state, onLeave, onContinue, canContinue = chosen != null && password.text.isNotEmpty())
             }
-            TextButton(onLeave) { Text(stringResource(R.string.leave)) }
         }
     }
 }
 
+/** Os dois botões grandes, com o erro da última tentativa logo acima. Sem [onContinue], só há o de sair. */
 @Composable
-private fun GrantForm(state: BlockUiState, onGrant: (String, Int) -> Unit) {
-    val password = remember { TextFieldState() }
-    var minutes by rememberSaveable { mutableStateOf("15") }
-    val chosen = minutes.toIntOrNull()?.takeIf { it in LimitEnforcer.MINUTES }
-    Text(stringResource(R.string.grant_text))
-    MinutesPicker(minutes, { minutes = it }, EXTRA_OPTIONS, !state.working)
-    SecretField(password, stringResource(R.string.password), !state.working)
-    if (state.working) CircularProgressIndicator()
+private fun Actions(state: BlockUiState, onLeave: () -> Unit, onContinue: (() -> Unit)?, canContinue: Boolean = false) {
     state.message?.let { Text(text(it), color = MaterialTheme.colorScheme.error) }
-    Button(
-        onClick = {
-            if (chosen != null) onGrant(password.text.toString(), chosen)
-            password.clearText()
-        },
-        enabled = !state.working && chosen != null && password.text.isNotEmpty(),
-    ) { Text(stringResource(R.string.grant_action)) }
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedButton(onLeave, Modifier.weight(1f).heightIn(min = BIG_BUTTON)) {
+            Text(stringResource(R.string.leave), style = MaterialTheme.typography.titleMedium)
+        }
+        if (onContinue != null) {
+            Button(onContinue, Modifier.weight(1f).heightIn(min = BIG_BUTTON), enabled = canContinue && !state.working) {
+                if (state.working) {
+                    CircularProgressIndicator(Modifier.size(24.dp))
+                } else {
+                    Text(stringResource(R.string.grant_action), style = MaterialTheme.typography.titleMedium)
+                }
+            }
+        }
+    }
 }
 
 @Composable

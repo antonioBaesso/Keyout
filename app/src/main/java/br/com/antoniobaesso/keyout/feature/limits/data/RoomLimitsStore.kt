@@ -3,8 +3,16 @@ package br.com.antoniobaesso.keyout.feature.limits.data
 import br.com.antoniobaesso.keyout.feature.limits.domain.LimitsStore
 import br.com.antoniobaesso.keyout.feature.limits.domain.SavedUsage
 import javax.inject.Inject
+import javax.inject.Singleton
 
-class RoomLimitsStore @Inject constructor(private val dao: LimitsDao) : LimitsStore {
+@Singleton
+class RoomLimitsStore @Inject constructor(
+    private val dao: LimitsDao,
+    private val names: AppNames,
+) : LimitsStore {
+    /** Pacotes sem nome já consultados neste processo: são partes do sistema, sem ícone. */
+    private val nameless = mutableSetOf<String>()
+
     override suspend fun limits() = dao.limits().associate { it.packageName to it.minutes }
 
     override suspend fun setLimit(packageName: String, minutes: Int?) =
@@ -18,8 +26,15 @@ class RoomLimitsStore @Inject constructor(private val dao: LimitsDao) : LimitsSt
         SavedUsage(dao.usage(day).associate { it.packageName to it.usedMs }, untilMs)
     }
 
-    override suspend fun saveUsage(day: String, usage: SavedUsage) = dao.saveUsage(
-        MeasuredDay(day, usage.untilMs),
-        usage.usedMs.map { (packageName, ms) -> DailyUsage(day, packageName, ms) },
-    )
+    override suspend fun saveUsage(day: String, usage: SavedUsage) {
+        dao.saveUsage(
+            MeasuredDay(day, usage.untilMs),
+            usage.usedMs.map { (packageName, ms) -> DailyUsage(day, packageName, ms) },
+        )
+        val unknown = dao.unnamedPackages() - nameless
+        if (unknown.isEmpty()) return
+        val found = names.find(unknown)
+        dao.saveNames(found.map { (packageName, name) -> KnownApp(packageName, name) })
+        nameless += unknown - found.keys
+    }
 }

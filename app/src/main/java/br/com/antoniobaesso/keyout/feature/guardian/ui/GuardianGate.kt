@@ -1,6 +1,7 @@
 package br.com.antoniobaesso.keyout.feature.guardian.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +27,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.antoniobaesso.keyout.R
+import br.com.antoniobaesso.keyout.core.ui.EnterAnimation
 import br.com.antoniobaesso.keyout.core.ui.SecretField
 import br.com.antoniobaesso.keyout.core.ui.formatWait
 import br.com.antoniobaesso.keyout.feature.guardian.domain.GuardianAuth
@@ -124,11 +126,13 @@ private fun FailedScreen(damaged: Boolean, onRetry: () -> Unit) {
 @Composable
 private fun Form(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Scaffold { insets ->
-        Column(
-            modifier = modifier.fillMaxSize().padding(insets).imePadding()
-                .verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) { content() }
+        EnterAnimation(modifier.fillMaxSize().padding(insets).imePadding()) {
+            Column(
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                    .animateContentSize().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) { content() }
+        }
     }
 }
 

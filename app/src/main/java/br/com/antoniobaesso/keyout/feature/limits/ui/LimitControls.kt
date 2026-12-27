@@ -1,7 +1,5 @@
 package br.com.antoniobaesso.keyout.feature.limits.ui
 
-import android.content.Intent
-import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -18,7 +16,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.antoniobaesso.keyout.R
 import br.com.antoniobaesso.keyout.core.ui.MinutesPicker
@@ -28,16 +25,12 @@ import br.com.antoniobaesso.keyout.feature.limits.domain.LimitEnforcer
 
 private val LIMIT_OPTIONS = listOf(15, 30, 60, 120)
 
-/** Aviso de permissão, editor e atualização ao voltar. Fica no topo da lista de apps. */
+/** Aviso de permissão e editor. Fica acima da lista de apps, fora da rolagem. */
 @Composable
-fun LimitsHeader(viewModel: LimitsViewModel, onChanged: () -> Unit) {
+fun LimitsHeader(viewModel: LimitsViewModel, beforeSettings: () -> Unit, onChanged: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LifecycleResumeEffect(viewModel) {
-        viewModel.refresh()
-        onPauseOrDispose { }
-    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (state.status.active && !state.status.hasUsageAccess) UsageAccessNotice()
+        if (state.status.active && !state.status.hasUsageAccess) UsageAccessNotice(beforeSettings)
         if (state.failed) Text(stringResource(R.string.message_failed), color = MaterialTheme.colorScheme.error)
     }
     state.editing?.let { packageName ->
@@ -79,12 +72,15 @@ private fun summary(app: AppTime?): String {
 }
 
 @Composable
-private fun UsageAccessNotice() {
+private fun UsageAccessNotice(beforeSettings: () -> Unit) {
     val context = LocalContext.current
     Text(stringResource(R.string.usage_access_text))
-    Button({ context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }) {
-        Text(stringResource(R.string.usage_access_action))
-    }
+    Button(
+        onClick = {
+            beforeSettings()
+            context.openUsageAccess()
+        },
+    ) { Text(stringResource(R.string.usage_access_action)) }
 }
 
 @Composable

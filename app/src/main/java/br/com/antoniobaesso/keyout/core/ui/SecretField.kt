@@ -4,12 +4,14 @@ import android.view.View
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
+import androidx.lifecycle.compose.LifecycleStartEffect
 
 /**
  * Campo de senha. Crie o [state] com remember { TextFieldState() }: rememberTextFieldState gravaria o texto
@@ -23,6 +25,10 @@ fun SecretField(state: TextFieldState, label: String, enabled: Boolean = true, v
         val previous = view.importantForAutofill
         view.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         onDispose { view.importantForAutofill = previous }
+    }
+    // Quem reabrir o app não pode encontrar uma senha digitada e não enviada.
+    LifecycleStartEffect(state) {
+        onStopOrDispose { state.clearText() }
     }
     OutlinedSecureTextField(
         state = state,

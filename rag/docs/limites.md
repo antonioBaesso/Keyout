@@ -8,6 +8,9 @@
 5. Senha errada não libera e segue a mesma espera progressiva do desbloqueio.
 6. O bloqueio continua depois de reiniciar. O uso e o tempo extra zeram à meia-noite, no horário local.
 7. "Remover controle" reativa os apps e desfaz as políticas do monitoramento.
+8. Na tela de bloqueio, "Continuar" e "Sair" são dois botões grandes, logo abaixo da escolha do tempo.
+9. A lista de apps tem pesquisa pelo nome, sem diferenciar maiúsculas nem acentos.
+10. O calendário mostra um gráfico de barras com o tempo de cada dia do mês, e uma barra por app no dia escolhido.
 
 ## Como funciona
 - `MonitorService` (serviço em primeiro plano, tipo `systemExempted`, permitido ao Device Owner) chama

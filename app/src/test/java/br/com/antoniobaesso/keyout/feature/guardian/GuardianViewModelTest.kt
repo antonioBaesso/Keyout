@@ -32,7 +32,7 @@ class GuardianViewModelTest {
     private val store = FakeGuardianStore()
     private val clock = FakeBootClock { dispatcher.scheduler.currentTime }
     private val auth = testAuth(store, clock, dispatcher)
-    private val viewModel by lazy { GuardianViewModel(auth) }
+    private val viewModel by lazy { GuardianViewModel(auth, clock) }
     private val state get() = viewModel.state.value
 
     @Before
@@ -100,6 +100,63 @@ class GuardianViewModelTest {
         viewModel.onAppShown()
         advanceUntilIdle()
         assertEquals(GuardianScreen.Locked, state.screen)
+    }
+
+    private fun TestScope.unlocked() {
+        viewModel.onAppShown()
+        advanceUntilIdle()
+        viewModel.unlock(PASSWORD)
+        advanceUntilIdle()
+        assertEquals(GuardianScreen.Unlocked, state.screen)
+    }
+
+    @Test
+    fun `voltar das configuracoes abertas pelo keyout nao pede a senha`() = test {
+        auth.setUp()
+        unlocked()
+        viewModel.onSettingsOpened()
+        viewModel.onAppHidden()
+        advanceTimeBy(GuardianViewModel.SETTINGS_TRIP_MS - 1)
+        viewModel.onAppShown()
+        advanceUntilIdle()
+        assertEquals(GuardianScreen.Unlocked, state.screen)
+
+        // Vale para uma ida só: sair de novo bloqueia.
+        viewModel.onAppHidden()
+        assertEquals(GuardianScreen.Loading, state.screen)
+    }
+
+    @Test
+    fun `volta rapida das configuracoes nao dispensa a senha na proxima saida`() = test {
+        auth.setUp()
+        unlocked()
+        viewModel.onSettingsOpened()
+        viewModel.onAppResumed() // voltou antes de a tela parar
+        viewModel.onAppHidden()
+        assertEquals(GuardianScreen.Loading, state.screen)
+    }
+
+    @Test
+    fun `demorar nas configuracoes pede a senha`() = test {
+        auth.setUp()
+        unlocked()
+        viewModel.onSettingsOpened()
+        viewModel.onAppHidden()
+        advanceTimeBy(GuardianViewModel.SETTINGS_TRIP_MS)
+        viewModel.onAppShown()
+        assertEquals(GuardianScreen.Loading, state.screen)
+        advanceUntilIdle()
+        assertEquals(GuardianScreen.Locked, state.screen)
+    }
+
+    @Test
+    fun `abrir configuracoes sem estar desbloqueado nao dispensa a senha`() = test {
+        auth.setUp()
+        viewModel.onAppShown()
+        advanceUntilIdle()
+        viewModel.onSettingsOpened()
+        viewModel.onAppHidden()
+        assertEquals(GuardianScreen.Loading, state.screen)
     }
 
     @Test

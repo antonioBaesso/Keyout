@@ -60,4 +60,7 @@ adb shell am instrument -w -r br.com.antoniobaesso.keyout.test/androidx.test.run
 - Com o armazenamento cheio, nem a senha certa entra: toda tentativa precisa ser gravada antes.
 - A espera por tentativas erradas usa o tempo desde a inicialização, não a data e hora. Se o aparelho
   reiniciar durante a espera, ela recomeça.
+- O PBKDF2 (600 mil iterações) é calculado com `Mac`, em código nativo, e não com `SecretKeyFactory`, que no
+  Android é Java. O hash é idêntico. No emulador (API 37), conferir a senha caiu de 2,4 s para 1,4 s.
+- As telas só têm animação de entrada: uma transição de saída deixaria a área do responsável visível ao bloquear.
 - `FLAG_SECURE` deixa as capturas de tela pretas. Para automatizar, use `uiautomator dump`.

@@ -6,19 +6,18 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import br.com.antoniobaesso.keyout.core.ui.KeyoutTheme
-import br.com.antoniobaesso.keyout.feature.devicecontrol.ui.DeviceControlRoute
 import br.com.antoniobaesso.keyout.feature.guardian.ui.GuardianGate
 import br.com.antoniobaesso.keyout.feature.guardian.ui.GuardianViewModel
-import br.com.antoniobaesso.keyout.feature.limits.ui.LimitControls
-import br.com.antoniobaesso.keyout.feature.limits.ui.LimitsHeader
-import br.com.antoniobaesso.keyout.feature.limits.ui.LimitsViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val guardian: GuardianViewModel by viewModels()
-    private val limits: LimitsViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -27,14 +26,14 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             KeyoutTheme {
+                // Fora do GuardianGate: ao voltar e informar a senha, a mesma aba continua aberta.
+                var tab by rememberSaveable { mutableStateOf(KeyoutTab.Apps) }
                 GuardianGate(guardian) {
-                    DeviceControlRoute(
-                        header = { onChanged -> LimitsHeader(limits, onChanged) },
-                        appControls = { app, manualBlock -> LimitControls(app.packageName, limits, manualBlock) },
-                        onRefresh = {
-                            limits.refresh()
-                            MonitorService.start(this)
-                        },
+                    KeyoutTabs(
+                        tab = tab,
+                        onTab = { tab = it },
+                        startMonitoring = { MonitorService.start(this) },
+                        beforeSettings = guardian::onSettingsOpened,
                     )
                 }
             }
@@ -45,6 +44,11 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         guardian.onAppShown()
         MonitorService.start(this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        guardian.onAppResumed()
     }
 
     override fun onStop() {
