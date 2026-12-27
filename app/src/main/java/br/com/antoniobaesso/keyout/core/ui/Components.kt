@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,12 +57,7 @@ fun BrandBar() {
                     Modifier.size(36.dp).background(HeroColors.background, RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        painterResource(R.drawable.ic_brand),
-                        contentDescription = null,
-                        Modifier.size(24.dp),
-                        tint = HeroColors.action,
-                    )
+                    Image(painterResource(R.drawable.ic_brand), contentDescription = null, Modifier.size(24.dp))
                 }
                 val dot = MaterialTheme.colorScheme.primary
                 Text(

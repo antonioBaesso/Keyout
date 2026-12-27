@@ -15,7 +15,7 @@ Referências visuais em `rag/docs/UI/` (apps, calendário e configurações). S�
 ## Padrões
 - Cartão de app com limite: laranja-claro dentro do limite e vermelho-claro quando o tempo acaba. A cor surge aos
   poucos no topo e se desfaz até a base (`AppCard(tint)`, tons em `LimitTints`).
-- O verde-limão `#DDFB7F` (`HeroColors.action`) marca o ícone, "Ver histórico" e a borda da pesquisa em uso.
+- O verde-limão `#DDFB7F` (`HeroColors.action`) marca o corpo do cadeado (a argola é branca), "Ver histórico" e a borda da pesquisa em uso.
 - Botões e chips das telas são os de `core/ui/Buttons.kt`, que encolhem de leve ao toque.
 - As abas deslizam para o lado ao trocar. Já ao bloquear o Keyout, o conteúdo some na hora, sem transição de saída.
 - Ícone: cadeado verde-limão com uma chave no lugar da fechadura, sobre o roxo do cartão de destaque. A versão de
