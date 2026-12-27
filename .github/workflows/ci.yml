@@ -63,6 +63,6 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
-          target: default # as imagens com Google podem vir com conta, o que impede o Device Owner
+          target: default
           arch: x86_64
           script: ./harness/instrumented.sh
