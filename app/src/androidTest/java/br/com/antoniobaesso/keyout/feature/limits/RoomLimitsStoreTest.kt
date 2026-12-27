@@ -22,6 +22,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -83,9 +84,27 @@ class RoomLimitsStoreTest {
 
         assertEquals(mapOf("a" to 1500L), store.extraMs("2026-12-26"))
 
-        store.clearExtra("2026-12-26", "a")
+        store.setLimit("a", Limit(10))
+        assertEquals(mapOf("a" to 1500L), store.extraMs("2026-12-26"))
+        store.setLimit("a", Limit(20), dropExtraOn = "2026-12-26")
         assertEquals(emptyMap<String, Long>(), store.extraMs("2026-12-26"))
         assertEquals(mapOf("a" to 7L), store.extraMs("2026-12-27"))
+        store.setLimit("a", null, dropExtraOn = "2026-12-27")
+        assertEquals(emptyMap<String, Long>(), store.extraMs("2026-12-27"))
+        assertEquals(emptyMap<String, Limit>(), store.limits())
+    }
+
+    @Test
+    fun seOExtraNaoForApagadoOLimiteTambemNaoMuda() = runBlocking {
+        store.setLimit("a", Limit(60))
+        store.addExtra("2026-12-26", "a", 1000)
+        database.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER falha BEFORE DELETE ON ExtraTime BEGIN SELECT RAISE(ABORT, 'falha'); END",
+        )
+
+        assertTrue(runCatching { store.setLimit("a", Limit(40), dropExtraOn = "2026-12-26") }.isFailure)
+        assertEquals(mapOf("a" to Limit(60)), store.limits())
+        assertEquals(mapOf("a" to 1000L), store.extraMs("2026-12-26"))
     }
 
     @Test

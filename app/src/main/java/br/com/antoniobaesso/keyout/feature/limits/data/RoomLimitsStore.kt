@@ -19,17 +19,14 @@ class RoomLimitsStore @Inject constructor(
         Limit(days.associate { DayOfWeek.of(it.weekday) to it.minutes })
     }
 
-    override suspend fun setLimit(packageName: String, limit: Limit?) = if (limit == null) {
-        dao.deleteLimit(packageName)
-    } else {
-        dao.replaceLimit(packageName, limit.minutes.map { (day, minutes) -> DayLimit(packageName, day.value, minutes) })
+    override suspend fun setLimit(packageName: String, limit: Limit?, dropExtraOn: String?) {
+        val days = limit?.minutes.orEmpty().map { (day, minutes) -> DayLimit(packageName, day.value, minutes) }
+        dao.replaceLimit(packageName, days, dropExtraOn)
     }
 
     override suspend fun extraMs(day: String) = dao.extra(day).associate { it.packageName to it.extraMs }
 
     override suspend fun addExtra(day: String, packageName: String, ms: Long) = dao.addExtra(day, packageName, ms)
-
-    override suspend fun clearExtra(day: String, packageName: String) = dao.clearExtra(day, packageName)
 
     override suspend fun usage(day: String) = dao.measuredUntil(day)?.let { untilMs ->
         SavedUsage(dao.usage(day).associate { it.packageName to it.usedMs }, untilMs)

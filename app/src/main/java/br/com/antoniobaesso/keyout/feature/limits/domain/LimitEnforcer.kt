@@ -18,7 +18,7 @@ data class AppTime(
     val usedMs: Long,
     /** Limite de hoje mais [extraMs]. */
     val allowedMs: Long,
-    /** Tempo a mais que o responsável liberou hoje com a senha. */
+    /** Tempo de hoje além do limite: os minutos liberados com a senha e o que já tinha passado do limite. */
     val extraMs: Long,
     val blocked: Boolean,
     /** Hoje é um dia sem limite para este app. */
@@ -97,8 +97,8 @@ class LimitEnforcer @Inject constructor(
             check(controller.mode() != ControlMode.Off) { "A proteção está desligada" }
             val today = clock.dayOf(clock.wallMs())
             val before = store.limits()[packageName]?.minutes?.get(today.weekday)
-            store.setLimit(packageName, limit)
-            if (limit?.minutes?.get(today.weekday) != before) store.clearExtra(today.name, packageName)
+            val changesToday = limit?.minutes?.get(today.weekday) != before
+            store.setLimit(packageName, limit, dropExtraOn = today.name.takeIf { changesToday })
             if (limit == null) controller.setSuspended(setOf(packageName), false)
             evaluate(saveNow = false)
         }

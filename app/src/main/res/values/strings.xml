@@ -164,7 +164,7 @@
     <string name="suspended_title">App suspended</string>
     <string name="suspended_text">A parent suspended this app. To use it, it needs to be restored in Keyout.</string>
     <plurals name="limit_extra">
-        <item quantity="one">Includes %1$d extra min, allowed today with the password</item>
-        <item quantity="other">Includes %1$d extra min, allowed today with the password</item>
+        <item quantity="one">Includes %1$d extra min, for today only</item>
+        <item quantity="other">Includes %1$d extra min, for today only</item>
     </plurals>
 </resources>

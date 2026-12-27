@@ -10,14 +10,15 @@ interface LimitsStore {
     /** Limite por pacote. */
     suspend fun limits(): Map<String, Limit>
 
-    /** Com null, remove o limite. */
-    suspend fun setLimit(packageName: String, limit: Limit?)
+    /**
+     * Com [limit] null, remove o limite. Com [dropExtraOn], apaga também o tempo extra desse dia, na mesma gravação:
+     * ou as duas mudanças valem, ou nenhuma.
+     */
+    suspend fun setLimit(packageName: String, limit: Limit?, dropExtraOn: String? = null)
 
     suspend fun extraMs(day: String): Map<String, Long>
 
     suspend fun addExtra(day: String, packageName: String, ms: Long)
-
-    suspend fun clearExtra(day: String, packageName: String)
 
     /** Devolve null se nada foi medido nesse dia. */
     suspend fun usage(day: String): SavedUsage?
