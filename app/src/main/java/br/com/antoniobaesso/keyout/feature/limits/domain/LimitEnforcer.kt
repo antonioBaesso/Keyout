@@ -1,5 +1,6 @@
 package br.com.antoniobaesso.keyout.feature.limits.domain
 
+import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.ControlMode
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.DeviceController
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.PolicyLock
 import br.com.antoniobaesso.keyout.feature.guardian.domain.AuthResult
@@ -22,11 +23,14 @@ data class AppTime(
 )
 
 data class LimitsStatus(
-    /** O Keyout é o Device Owner. Sem isso, nada é medido nem bloqueado. */
-    val active: Boolean = false,
+    /** Com [ControlMode.Off], nada é medido nem bloqueado. */
+    val mode: ControlMode = ControlMode.Off,
     val hasUsageAccess: Boolean = false,
     val apps: Map<String, AppTime> = emptyMap(),
+    /** Só na proteção básica: apps que o Keyout cobre por escolha do responsável, e não pelo tempo. */
+    val suspendedByHand: Set<String> = emptySet(),
 ) {
+    val active: Boolean get() = mode != ControlMode.Off
     val blocked: Set<String> get() = apps.values.filter { it.blocked }.map { it.packageName }.toSet()
     val freeToday: Set<String> get() = apps.values.filter { it.freeToday }.map { it.packageName }.toSet()
 }
@@ -38,6 +42,8 @@ data class Check(
     val interrupted: String? = null,
     /** Alguém tocou em um app bloqueado e já fechou o aviso do Android. */
     val blockedAppTapped: Boolean = false,
+    /** Só na proteção básica: app bloqueado que está em uso agora e precisa ser coberto. */
+    val toCover: String? = null,
     val nextInMs: Long,
     /** Falha que não impediu o bloqueio, como não conseguir gravar o uso. Será tentada de novo. */
     val problem: RuntimeException? = null,
@@ -79,7 +85,7 @@ class LimitEnforcer @Inject constructor(
 
     suspend fun setLimit(packageName: String, limit: Limit?) {
         lock.withLock {
-            check(controller.isDeviceOwner()) { "O Keyout não é o Device Owner" }
+            check(controller.mode() != ControlMode.Off) { "A proteção está desligada" }
             store.setLimit(packageName, limit)
             if (limit == null) controller.setSuspended(setOf(packageName), false)
             evaluate(saveNow = false)
@@ -110,11 +116,13 @@ class LimitEnforcer @Inject constructor(
     }
 
     private suspend fun evaluate(saveNow: Boolean): Check {
-        if (!controller.isDeviceOwner()) {
+        val mode = controller.mode()
+        if (mode == ControlMode.Off) {
             tracker = null
             _status.value = LimitsStatus()
             return Check(_status.value, nextInMs = IDLE_MS)
         }
+        val notAdopted = attempt { if (mode == ControlMode.DeviceOwner) controller.adoptBasic() }
         val limits = store.limits()
         val now = clock.wallMs()
         val day = clock.dayOf(now)
@@ -126,9 +134,11 @@ class LimitEnforcer @Inject constructor(
             val usedMs = used[name] ?: 0
             val minutes = limit.minutes[day.weekday]
             val allowedMs = (minutes ?: 0) * MINUTE_MS + (extra[name] ?: 0)
-            // Sem acesso ao uso não há como medir. Liberar premiaria quem desligasse a permissão.
+            // Sem acesso ao uso não há como medir. Liberar premiaria quem desligasse a permissão. Na proteção
+            // básica não adianta: sem ele, também não há como saber qual app cobrir.
+            val blind = !hasAccess && mode == ControlMode.DeviceOwner
             val free = minutes == null
-            AppTime(name, limit, usedMs, allowedMs, blocked = !free && (!hasAccess || usedMs >= allowedMs), free)
+            AppTime(name, limit, usedMs, allowedMs, blocked = !free && (blind || usedMs >= allowedMs), free)
         }
         val exhausted = times.filterValues { it.blocked }.keys
         val toBlock = exhausted - suspended
@@ -138,17 +148,20 @@ class LimitEnforcer @Inject constructor(
 
         // Recusado: app desinstalado ou protegido. O limite fica guardado, mas ele não está bloqueado.
         val apps = times.mapValues { (name, app) -> if (name in refused) app.copy(blocked = false) else app }
-        val status = LimitsStatus(active = true, hasAccess, apps)
+        val covered = if (mode == ControlMode.Basic) controller.suspendedPackages() else emptySet()
+        val status = LimitsStatus(mode, hasAccess, apps, suspendedByHand = covered - times.keys)
         _status.value = status
 
         // Só depois de bloquear: nada daqui pode deixar um app sem limite.
-        val problem = attempt { applyPolicies(limits.isNotEmpty()) }
+        val problem = attempt { if (mode == ControlMode.DeviceOwner) applyPolicies(limits.isNotEmpty()) }
             ?: attempt { if (hasAccess) save(day, used, now, saveNow || toBlock.isNotEmpty()) }
+            ?: notAdopted
         val open = tracker?.open.orEmpty()
         return Check(
             status = status,
             interrupted = (toBlock - refused).firstOrNull { it in open },
             blockedAppTapped = tracker?.takeNotice(now) == true && status.blocked.isNotEmpty(),
+            toCover = tracker?.resumed?.firstOrNull { it in covered },
             nextInMs = nextInMs(status, untilMidnightMs = day.endMs - now),
             problem = problem,
         )
@@ -233,6 +246,7 @@ class LimitEnforcer @Inject constructor(
     }
 
     private fun nextInMs(status: LimitsStatus, untilMidnightMs: Long): Long = when {
+        status.suspendedByHand.isNotEmpty() -> BLOCKED_MS
         // À meia-noite um limite pode voltar a valer.
         status.apps.values.all { it.freeToday } -> untilMidnightMs.coerceIn(MIN_MS, IDLE_MS)
         status.blocked.isNotEmpty() -> BLOCKED_MS

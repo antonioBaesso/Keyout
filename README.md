@@ -11,7 +11,7 @@
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)
 ![Android](https://img.shields.io/badge/Android-11%2B-3DDC84?logo=android&logoColor=white)
 
-[Funcionalidades](#funcionalidades) · [Tecnologias](#tecnologias) · [Arquitetura](#arquitetura) · [Como executar](#como-executar) · [Desenvolvimento com IA](#desenvolvimento-com-ia)
+[Funcionalidades](#funcionalidades) · [Com ou sem Device Owner](#com-ou-sem-device-owner) · [Tecnologias](#tecnologias) · [Arquitetura](#arquitetura) · [Como executar](#como-executar) · [Desenvolvimento com IA](#desenvolvimento-com-ia)
 
 </div>
 
@@ -24,11 +24,11 @@
 
 ## Sobre o projeto
 
-O responsável define quanto tempo cada app pode ser usado por dia. Quando o tempo acaba, o Keyout suspende o app
+O responsável define quanto tempo cada app pode ser usado por dia. Quando o tempo acaba, o Keyout bloqueia o app
 até a meia-noite, e só a senha do responsável libera mais minutos.
 
-O bloqueio usa o modo **Device Owner**, a API oficial do Android para aparelhos gerenciados. Por isso não depende do
-serviço de acessibilidade, e o Android não deixa desinstalar o app enquanto o controle está ativo.
+Há dois modos de proteção: a **básica**, que funciona em qualquer celular compatível, e a **completa**, que usa o
+Device Owner, a API oficial do Android para aparelhos gerenciados. Nenhuma delas usa o serviço de acessibilidade.
 
 ## Funcionalidades
 
@@ -39,9 +39,10 @@ serviço de acessibilidade, e o Android não deixa desinstalar o app enquanto o 
 - **Histórico de uso** em calendário, com gráfico do mês e o tempo de cada app no dia escolhido.
 - **Pesquisa e filtros** na lista de apps, com o resumo do uso de hoje.
 - **Suspensão manual** de um app, mesmo sem limite de tempo.
-- **Proteção contra burlas:** a data e a hora ficam travadas enquanto houver limites, e senhas erradas seguidas
-  aumentam a espera.
-- **Saída segura:** o responsável remove o controle pelo app, e todas as restrições são desfeitas.
+- **Dois modos de proteção,** com ou sem Device Owner.
+- **Proteção contra burlas:** senhas erradas seguidas aumentam a espera e, na proteção completa, a data e a hora ficam
+  travadas enquanto houver limites.
+- **Saída segura:** o responsável desativa a proteção pelo app, com a senha, e todas as restrições são desfeitas.
 - **Tema claro e escuro.**
 
 <p align="center">
@@ -51,6 +52,29 @@ serviço de acessibilidade, e o Android não deixa desinstalar o app enquanto o 
   <img src="docs/images/calendario-escuro.webp" width="24%" alt="Histórico no tema escuro">
 </p>
 <p align="center"><sub>Capturas do app em um emulador, com dados de exemplo.</sub></p>
+
+## Com ou sem Device Owner
+
+<img src="docs/images/protecoes.webp" width="27%" align="right" alt="Configurações com as opções de proteção básica e proteção completa">
+
+O modo é escolhido em **Configurações**, dentro do app.
+
+| | Básica (sem Device Owner) | Completa (com Device Owner) |
+|---|---|---|
+| Limites por dia da semana e histórico | ✅ | ✅ |
+| Mais tempo com a senha | ✅ | ✅ |
+| Como bloqueia | O Keyout cobre o app com a tela de senha | O Android suspende o app |
+| Continua depois de reiniciar | ✅ | ✅ |
+| Impede desinstalar o Keyout | ❌ | ✅ |
+| Impede forçar a parada do Keyout | ❌ | ✅ |
+| Trava a data e a hora | ❌ | ✅ |
+| Se o acesso ao uso for desligado | Nada é bloqueado | Os apps com limite ficam bloqueados |
+| Ativação | Pelo app, com duas permissões | Por `adb`, em um aparelho sem contas |
+
+- **Básica:** para controlar o próprio uso ou testar o app no seu celular. Quem conhece o Android consegue desligá-la.
+- **Completa:** para um aparelho só da criança, em que a proteção precisa resistir a tentativas de burlar.
+
+<br clear="right">
 
 ## Tecnologias
 
@@ -82,7 +106,7 @@ app/src/main/java/br/com/antoniobaesso/keyout/
 ├── core/ui              tema e componentes compartilhados
 ├── di                   módulos do Hilt
 └── feature
-    ├── devicecontrol    suspensão de apps e Device Owner
+    ├── devicecontrol    modos de proteção e suspensão de apps
     ├── guardian         senha do responsável
     ├── history          calendário e gráficos
     └── limits           medição, limites e bloqueio
@@ -94,6 +118,7 @@ app/src/main/java/br/com/antoniobaesso/keyout/
   foi usado nesse intervalo.
 - **A conferência se adapta ao tempo restante** e só roda com a tela ligada, para poupar bateria.
 - **A saída de emergência veio antes das restrições:** toda política aplicada é desfeita ao remover o controle.
+- **As mesmas regras nos dois modos:** só a forma de bloquear muda, atrás de uma interface em `domain`.
 - **Sem permissão de internet:** o histórico de uso não sai do aparelho.
 
 Mais detalhes em [limites de uso](rag/docs/limites.md), [Device Owner](rag/docs/device-owner.md) e
@@ -101,29 +126,48 @@ Mais detalhes em [limites de uso](rag/docs/limites.md), [Device Owner](rag/docs/
 
 ## Como executar
 
-**Requisitos:** Android Studio compatível com o Android Gradle Plugin 9.5, Android SDK 37.1 e um emulador com
-Android 11 (API 30) ou superior, sem nenhuma conta adicionada.
-
-> [!WARNING]
-> Ative o Device Owner só em um emulador ou aparelho de teste: ele dá ao app controle sobre o aparelho.
+**Requisitos:** Android Studio compatível com o Android Gradle Plugin 9.5, Android SDK 37.1 e um celular ou emulador
+com Android 11 (API 30) ou superior. No celular, ative a depuração USB.
 
 ```bash
 git clone https://github.com/antonioBaesso/Keyout.git
 cd Keyout
 ./gradlew assembleDebug
 adb install -t app/build/outputs/apk/debug/app-debug.apk
+```
+
+Abra o app, crie a senha e anote o código de recuperação. Depois, escolha a proteção:
+
+### Proteção básica
+
+1. Em **Configurações**, toque em **Ativar proteção básica**.
+2. Permita o **acesso ao uso** e a opção **sobrepor a outros apps**.
+3. Na aba **Apps**, defina o tempo de cada app.
+
+Para desligar, use **Desativar proteção**, no fim de **Configurações**.
+
+### Proteção completa
+
+> [!WARNING]
+> O Device Owner dá ao app controle sobre o aparelho e só foi testado em emulador. Não use no seu celular principal.
+
+O aparelho não pode ter nenhuma conta adicionada no momento da ativação.
+
+```bash
 adb shell dpm set-device-owner br.com.antoniobaesso.keyout/.AdminReceiver
 ```
 
-Depois, abra o app, crie a senha e permita o acesso ao uso em **Configurações**. O passo a passo, incluindo como
-remover o controle, está em [device-owner.md](rag/docs/device-owner.md).
+Depois, permita o **acesso ao uso** em **Configurações**. O passo a passo, incluindo como remover o controle, está em
+[device-owner.md](rag/docs/device-owner.md).
 
 ### Testes
 
 ```bash
-./harness/verify.sh                    # arquitetura, lint, testes e build
-./gradlew connectedDebugAndroidTest    # testes no emulador
+./harness/verify.sh    # arquitetura, lint, testes e build
 ```
+
+Os testes instrumentados rodam só em emulador, como descrito em
+[device-owner.md](rag/docs/device-owner.md#teste-instrumentado-só-em-emulador-com-o-device-owner-ativo).
 
 ## Desenvolvimento com IA
 

@@ -40,6 +40,9 @@ class UsageTracker(
 
     val open: Set<String> get() = openSince.keys.toSet()
 
+    /** Apps com a tela em uso, sem os que estão só visíveis, em pausa. */
+    val resumed: Set<String> get() = visible.filterValues { it.resumedAtMs != null }.keys.map { it.packageName }.toSet()
+
     /** Os eventos podem chegar atrasados: a mesma janela pode ser relida, e os repetidos são ignorados. */
     fun add(events: List<UsageEvent>) {
         events.filterNot { it in recent }.forEach(::add)

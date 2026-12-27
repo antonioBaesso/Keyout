@@ -21,6 +21,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -76,6 +77,12 @@ fun KeyoutTabs(
     LifecycleResumeEffect(Unit) {
         refresh()
         onPauseOrDispose { }
+    }
+    // Também quando a proteção é ligada nesta mesma tela.
+    val mode = device.state.collectAsStateWithLifecycle().value.status?.mode
+    LaunchedEffect(mode) {
+        limits.refresh()
+        startMonitoring()
     }
     val saved = rememberSaveableStateHolder()
     Scaffold(

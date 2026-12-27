@@ -1,5 +1,6 @@
 package br.com.antoniobaesso.keyout.feature.limits.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -27,6 +28,7 @@ import br.com.antoniobaesso.keyout.core.ui.SoftTextButton
 import br.com.antoniobaesso.keyout.core.ui.SoftTonalButton
 import br.com.antoniobaesso.keyout.core.ui.UsageBar
 import br.com.antoniobaesso.keyout.core.ui.appName
+import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.ControlMode
 import br.com.antoniobaesso.keyout.feature.limits.domain.AppTime
 import br.com.antoniobaesso.keyout.feature.limits.domain.Limit
 
@@ -36,7 +38,19 @@ private val LIMIT_OPTIONS = listOf(15, 30, 60, 120, 180)
 @Composable
 fun LimitsNotice(viewModel: LimitsViewModel, beforeSettings: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    if (state.status.active && !state.status.hasUsageAccess) UsageAccessNotice(beforeSettings)
+    val context = LocalContext.current
+    val basic = state.status.mode == ControlMode.Basic
+    if (state.status.active && !state.status.hasUsageAccess) {
+        AccessNotice(
+            if (basic) R.string.usage_access_basic else R.string.usage_access_text,
+            R.string.usage_access_action,
+            beforeSettings,
+            context::openUsageAccess,
+        )
+    }
+    if (basic && !canCoverApps()) {
+        AccessNotice(R.string.overlay_text, R.string.overlay_action, beforeSettings, context::openOverlayAccess)
+    }
     if (state.failed) Text(stringResource(R.string.message_failed), color = MaterialTheme.colorScheme.error)
 }
 
@@ -130,16 +144,15 @@ fun LimitControls(
 }
 
 @Composable
-private fun UsageAccessNotice(beforeSettings: () -> Unit) {
-    val context = LocalContext.current
+private fun AccessNotice(@StringRes text: Int, @StringRes action: Int, beforeSettings: () -> Unit, onOpen: () -> Unit) {
     AppCard {
-        Text(stringResource(R.string.usage_access_text))
+        Text(stringResource(text))
         SoftButton(
             onClick = {
                 beforeSettings()
-                context.openUsageAccess()
+                onOpen()
             },
-        ) { Text(stringResource(R.string.usage_access_action)) }
+        ) { Text(stringResource(action)) }
     }
 }
 

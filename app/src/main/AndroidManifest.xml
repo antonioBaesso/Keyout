@@ -16,6 +16,10 @@
 
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
+    <!-- Os dois próximos são da proteção básica, sem Device Owner. O responsável ativa a sobreposição nas configurações
+         do Android; ela permite abrir a tela de senha por cima de outro app. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Para oferecer a desinstalação do Keyout depois de remover o controle. O Android ainda pede confirmação. -->
@@ -59,8 +63,12 @@
         <service
             android:name=".MonitorService"
             android:exported="false"
-            android:foregroundServiceType="systemExempted"
-            tools:ignore="ForegroundServicePermission" />
+            android:foregroundServiceType="systemExempted|specialUse"
+            tools:ignore="ForegroundServicePermission">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Controle parental: mede o tempo de uso e cobre com a tela de senha os apps que esgotaram o limite" />
+        </service>
 
         <receiver
             android:name=".StartReceiver"

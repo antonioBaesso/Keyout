@@ -2,9 +2,11 @@ package br.com.antoniobaesso.keyout.feature.devicecontrol.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.ControlMode
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.ControlledApp
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.DeviceControlStatus
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.DeviceController
+import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.PolicyLock
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.RemovalResult
 import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.RemoveDeviceControl
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -36,6 +38,7 @@ data class DeviceControlUiState(
 class DeviceControlViewModel @Inject constructor(
     private val controller: DeviceController,
     private val removeDeviceControl: RemoveDeviceControl,
+    private val lock: PolicyLock,
 ) : ViewModel() {
     private val _state = MutableStateFlow(DeviceControlUiState())
     val state = _state.asStateFlow()
@@ -43,8 +46,16 @@ class DeviceControlViewModel @Inject constructor(
     fun refresh() = run { null }
 
     fun setSuspended(app: ControlledApp, suspended: Boolean) = run {
-        val refused = controller.setSuspended(setOf(app.packageName), suspended)
+        val refused = lock.withLock { controller.setSuspended(setOf(app.packageName), suspended) }
+        lock.notifyChange()
         if (refused.isEmpty()) null else DeviceControlMessage.Refused(app.label)
+    }
+
+    /** Proteção sem Device Owner. Desligar é com [askRemoval], que pede a senha. */
+    fun enableBasic() = run {
+        lock.withLock { if (controller.mode() == ControlMode.Off) controller.setBasic(true) }
+        lock.notifyChange()
+        null
     }
 
     fun askRemoval() = _state.update { it.copy(confirmingRemoval = true) }

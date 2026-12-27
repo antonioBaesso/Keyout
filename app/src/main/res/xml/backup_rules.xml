@@ -2,6 +2,7 @@
 <!-- Android 11. A senha do responsável, os limites e o uso não saem do aparelho nem voltam por uma restauração. -->
 <full-backup-content>
     <exclude domain="sharedpref" path="guardian_auth.xml" />
+    <exclude domain="sharedpref" path="basic_protection.xml" />
     <exclude domain="database" path="keyout.db" />
     <exclude domain="database" path="keyout.db-wal" />
     <exclude domain="database" path="keyout.db-shm" />

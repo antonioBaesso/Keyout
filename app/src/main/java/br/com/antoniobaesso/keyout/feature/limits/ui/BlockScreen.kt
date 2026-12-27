@@ -75,6 +75,11 @@ private fun BlockScreen(
             ) {
                 var onContinue: (() -> Unit)? = null
                 when {
+                    state.suspended != null -> {
+                        Title(stringResource(R.string.suspended_title))
+                        AppLine(state.suspended)
+                        Text(stringResource(R.string.suspended_text))
+                    }
                     state.blocked.isEmpty() -> if (!state.working) Title(stringResource(R.string.none_blocked))
                     !state.hasUsageAccess -> Title(stringResource(R.string.blocked_no_access))
                     selected == null -> {

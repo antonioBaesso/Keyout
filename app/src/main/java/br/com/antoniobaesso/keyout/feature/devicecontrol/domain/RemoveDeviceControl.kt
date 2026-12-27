@@ -34,6 +34,10 @@ class RemoveDeviceControl @Inject constructor(
     }
 
     private suspend fun undoPolicies(): RemovalResult {
+        if (controller.mode() == ControlMode.Basic) {
+            controller.setBasic(false)
+            return RemovalResult.Removed
+        }
         val suspended = controller.suspendedPackages()
         // Vale a resposta do sistema: um app suspenso também por terceiros continua suspenso, e isso
         // não pode prender o responsável no modo Device Owner.

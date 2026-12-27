@@ -4,7 +4,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
-import android.app.admin.DevicePolicyManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -16,8 +15,11 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import br.com.antoniobaesso.keyout.feature.devicecontrol.data.controlMode
+import br.com.antoniobaesso.keyout.feature.devicecontrol.domain.ControlMode
 import br.com.antoniobaesso.keyout.feature.limits.domain.LimitEnforcer
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,7 +29,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /** Confere os limites enquanto a tela está ligada e abre a tela de senha quando um app é bloqueado. */
 @AndroidEntryPoint
@@ -46,12 +47,13 @@ class MonitorService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        // O sistema pode recriar o serviço depois de o controle ser removido, e aí este tipo é proibido.
-        if (!isDeviceOwner(this)) {
+        // O sistema pode recriar o serviço depois de a proteção ser desligada.
+        val mode = controlMode(this)
+        if (mode == ControlMode.Off) {
             stopSelf()
             return
         }
-        startAsForeground()
+        startAsForeground(mode)
         val filter = IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) }
         ContextCompat.registerReceiver(this, screenReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         registered = true
@@ -77,9 +79,12 @@ class MonitorService : Service() {
             val check = enforcer.check()
             check.problem?.let { Log.w(TAG, "Bloqueio em dia, mas houve uma falha", it) }
             if (!check.status.active) {
-                stopSelf() // o controle foi removido
-            } else if (check.interrupted != null || check.blockedAppTapped) {
-                startActivity(BlockActivity.intent(this, check.interrupted))
+                stopSelf() // a proteção foi desligada
+            } else {
+                // Já aberta, a tela não pode recomeçar no meio da digitação da senha.
+                val toCover = check.toCover?.takeUnless { BlockActivity.isShown }
+                val packageName = check.interrupted ?: toCover
+                if (packageName != null || check.blockedAppTapped) startActivity(BlockActivity.intent(this, packageName))
             }
             enforcer.awaitNext(check.nextInMs)
         }
@@ -97,7 +102,7 @@ class MonitorService : Service() {
         false
     }
 
-    private fun startAsForeground() {
+    private fun startAsForeground(mode: ControlMode) {
         val channel = NotificationChannel(CHANNEL, getString(R.string.monitor_channel), NotificationManager.IMPORTANCE_LOW)
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         val notification = NotificationCompat.Builder(this, CHANNEL)
@@ -109,8 +114,13 @@ class MonitorService : Service() {
                 PendingIntent.getActivity(this, 0, BlockActivity.intent(this, null), PendingIntent.FLAG_IMMUTABLE),
             )
             .build()
-        // Tipo reservado, entre outros, para o Device Owner: por isso start() confere antes.
-        ServiceCompat.startForeground(this, NOTIFICATION, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
+        // O primeiro tipo é reservado, entre outros, para o Device Owner.
+        val type = if (mode == ControlMode.DeviceOwner) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED
+        } else {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+        }
+        ServiceCompat.startForeground(this, NOTIFICATION, notification, type)
     }
 
     companion object {
@@ -119,13 +129,10 @@ class MonitorService : Service() {
         private const val NOTIFICATION = 1
         private const val RETRY_MS = 5_000L
 
-        /** Não faz nada se o Keyout não for o Device Owner ou se o serviço já estiver rodando. */
+        /** Não faz nada se a proteção estiver desligada ou se o serviço já estiver rodando. */
         fun start(context: Context) {
-            if (!isDeviceOwner(context)) return
+            if (controlMode(context) == ControlMode.Off) return
             ContextCompat.startForegroundService(context, Intent(context, MonitorService::class.java))
         }
-
-        private fun isDeviceOwner(context: Context) =
-            context.getSystemService(DevicePolicyManager::class.java).isDeviceOwnerApp(context.packageName)
     }
 }
