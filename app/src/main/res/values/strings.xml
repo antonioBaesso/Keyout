@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Key out</string>
+    <string name="app_name">Keyout</string>
     <string name="owner_active">O Keyout é o proprietário do dispositivo (Device Owner)</string>
     <string name="owner_inactive">O Keyout não é o proprietário do dispositivo. Em um emulador sem contas, execute:</string>
     <string name="status_unavailable">Não foi possível ler o estado do aparelho.</string>
