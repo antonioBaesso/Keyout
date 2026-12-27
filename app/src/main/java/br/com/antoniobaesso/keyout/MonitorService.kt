@@ -11,6 +11,7 @@ import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -38,6 +39,7 @@ class MonitorService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var registered = false
+    private var lastExpandMs = 0L
     private val screenOn = MutableStateFlow(true)
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -85,10 +87,22 @@ class MonitorService : Service() {
                 val toCover = check.toCover?.takeUnless { BlockActivity.isShown }
                 val packageName = check.interrupted ?: toCover
                 if (packageName != null || check.blockedAppTapped) startActivity(BlockActivity.intent(this, packageName))
+                check.floating?.let(::expand)
             }
             enforcer.awaitNext(check.nextInMs)
         }
         if (!done) delay(RETRY_MS)
+    }
+
+    /**
+     * Uma janela flutuante fica por cima da tela de senha, e só o próprio app a fecha. Abri-lo em tela cheia
+     * desfaz a janela, e a conferência seguinte o cobre.
+     */
+    private fun expand(packageName: String) {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastExpandMs < EXPAND_EVERY_MS) return
+        lastExpandMs = now
+        packageManager.getLaunchIntentForPackage(packageName)?.let(::startActivity)
     }
 
     /** Uma falha não pode encerrar o monitoramento. */
@@ -128,6 +142,7 @@ class MonitorService : Service() {
         private const val CHANNEL = "monitor"
         private const val NOTIFICATION = 1
         private const val RETRY_MS = 5_000L
+        private const val EXPAND_EVERY_MS = 10_000L
 
         /** Não faz nada se a proteção estiver desligada ou se o serviço já estiver rodando. */
         fun start(context: Context) {

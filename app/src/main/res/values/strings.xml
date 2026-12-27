@@ -148,7 +148,7 @@
     <string name="open_time">configurar o tempo</string>
     <string name="basic_title">Proteção básica</string>
     <string name="basic_text">Funciona em qualquer aparelho, sem computador. Quando o tempo acaba, o Keyout cobre o app com a tela de senha.</string>
-    <string name="basic_limits">Não impede desinstalar o Keyout, forçar a parada dele, tirar as permissões nem mudar a data. Vídeos em janela flutuante também podem continuar.</string>
+    <string name="basic_limits">Não impede desinstalar o Keyout, forçar a parada dele, tirar as permissões nem mudar a data.</string>
     <string name="basic_enable">Ativar proteção básica</string>
     <string name="basic_active">Proteção básica: o Keyout cobre os apps bloqueados com a tela de senha.</string>
     <string name="owner_title">Proteção completa</string>

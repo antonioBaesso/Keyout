@@ -28,8 +28,8 @@ class UsageTracker(
 ) {
     private data class Screen(val packageName: String, val className: String)
 
-    /** [resumedAtMs] é null se a tela só está pausada. [leaving]: uma cópia pausada que ainda vai parar. */
-    private data class Visible(val resumedAtMs: Long?, val leaving: Boolean)
+    /** [resumedAtMs] é null se a tela só está pausada, desde [pausedAtMs]. [leaving]: uma cópia pausada que ainda vai parar. */
+    private data class Visible(val resumedAtMs: Long?, val leaving: Boolean, val pausedAtMs: Long = 0)
 
     private val visible = mutableMapOf<Screen, Visible>()
     private val openSince = mutableMapOf<String, Long>()
@@ -42,6 +42,13 @@ class UsageTracker(
 
     /** Apps com a tela em uso, sem os que estão só visíveis, em pausa. */
     val resumed: Set<String> get() = visible.filterValues { it.resumedAtMs != null }.keys.map { it.packageName }.toSet()
+
+    /**
+     * Apps em pausa há um tempo e ainda visíveis, como um vídeo em janela flutuante. A espera descarta os que só
+     * estão sendo cobertos por outra tela e ainda vão parar.
+     */
+    fun floating(nowMs: Long): Set<String> = visible.entries.groupBy({ it.key.packageName }, { it.value })
+        .filterValues { screens -> screens.all { it.resumedAtMs == null && nowMs - it.pausedAtMs >= FLOATING_MS } }.keys
 
     /** Os eventos podem chegar atrasados: a mesma janela pode ser relida, e os repetidos são ignorados. */
     fun add(events: List<UsageEvent>) {
@@ -56,7 +63,7 @@ class UsageTracker(
                 visible[screen] = Visible(event.timeMs, leaving = visible[screen] != null)
                 openSince.getOrPut(event.packageName) { event.timeMs }
             }
-            UsageEvent.Kind.Paused -> if (screen in visible) visible[screen] = Visible(null, leaving = true)
+            UsageEvent.Kind.Paused -> if (screen in visible) visible[screen] = Visible(null, leaving = true, event.timeMs)
             // Pode ser a cópia antiga de uma tela reaberta. Um app que trava também para sem passar pela pausa.
             UsageEvent.Kind.Stopped -> if (visible[screen].isReplacedAt(event.timeMs)) {
                 visible[screen] = visible.getValue(screen).copy(leaving = false)
@@ -125,5 +132,6 @@ class UsageTracker(
         private const val REPLACE_MS = 10_000L
 
         const val NOTICE_SETTLE_MS = 500L
+        const val FLOATING_MS = 3_000L
     }
 }

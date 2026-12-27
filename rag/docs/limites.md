@@ -51,9 +51,12 @@
 - O serviço usa o tipo `specialUse`, porque `systemExempted` é reservado ao Device Owner.
 - Sem o acesso ao uso ou sem a sobreposição, nada é bloqueado. O app mostra o aviso, mas não diz que bloqueou.
 - O launcher e o telefone padrão são conferidos a cada leitura: um app já bloqueado que vire o padrão deixa de ser coberto.
+- Janela flutuante (picture-in-picture): a `BlockActivity` abre com `FLAG_ACTIVITY_NO_USER_ACTION`, para o app coberto
+  não virar uma. Se ele já estiver em uma, o serviço o abre em tela cheia, o que desfaz a janela, e o cobre em seguida.
+  Ela também toma o foco de áudio, para vídeo e música do app pausarem.
 - Em tela dividida, a `BlockActivity` leva à tela inicial, para o app bloqueado não ficar em uso ao lado dela.
 - Ao ativar o Device Owner, os apps suspensos à mão passam a ser suspensos pelo Android (`adoptBasic`).
-- Não impede: desinstalar, forçar a parada, tirar as permissões, mudar a data, nem vídeo em janela flutuante.
+- Não impede: desinstalar, forçar a parada, tirar as permissões nem mudar a data.
 
 ## Acesso ao uso
 É uma permissão especial, que o responsável ativa nas configurações; o Device Owner não consegue concedê-la.
