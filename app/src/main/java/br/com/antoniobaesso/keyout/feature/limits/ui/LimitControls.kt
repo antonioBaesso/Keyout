@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -93,6 +94,14 @@ fun LimitSummary(app: AppTime?, suspended: Boolean) {
             MaterialTheme.colorScheme.onSurfaceVariant
         },
     )
+    val extraMinutes = if (app == null || app.freeToday) 0 else (app.extraMs / 60_000).toInt()
+    if (extraMinutes > 0) {
+        Text(
+            pluralStringResource(R.plurals.limit_extra, extraMinutes, extraMinutes),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
     val times = app?.limit?.groups().orEmpty()
     if (times.size > 1 || times.any { (_, days) -> days != Limit.EVERY_DAY }) {
         times.forEach { (minutes, days) ->

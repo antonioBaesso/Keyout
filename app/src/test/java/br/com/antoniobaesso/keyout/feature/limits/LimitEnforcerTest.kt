@@ -534,4 +534,40 @@ class LimitEnforcerTest {
         assertEquals("video", check.floating)
         assertNull(check.toCover)
     }
+
+    @Test
+    fun `mudar o tempo de hoje descarta o tempo extra`() = runTest {
+        auth.setUp()
+        enforcer.setLimit("chrome", 2)
+        open("chrome")
+        clock.advance(2 * MINUTE)
+        enforcer.check()
+        enforcer.grant(PASSWORD, "chrome", 2)
+        clock.advance(2 * MINUTE)
+        val before = enforcer.check().status.apps["chrome"]!!
+        assertEquals(4 * MINUTE, before.allowedMs)
+        assertEquals(2 * MINUTE, before.extraMs)
+
+        enforcer.setLimit("chrome", 3)
+        val after = enforcer.status.value.apps["chrome"]!!
+        assertEquals(3 * MINUTE, after.allowedMs)
+        assertEquals(0L, after.extraMs)
+        assertTrue(after.blocked)
+
+        enforcer.setLimit("chrome", 5)
+        assertFalse(enforcer.status.value.apps["chrome"]!!.blocked)
+    }
+
+    @Test
+    fun `mudar so outros dias mantem o tempo extra de hoje`() = runTest {
+        auth.setUp()
+        enforcer.setLimit("chrome", 2) // quinta
+        enforcer.grant(PASSWORD, "chrome", 10)
+        enforcer.setLimit("chrome", Limit(mapOf(DayOfWeek.THURSDAY to 2, DayOfWeek.FRIDAY to 60)))
+        assertEquals(12 * MINUTE, enforcer.status.value.apps["chrome"]!!.allowedMs)
+
+        enforcer.setLimit("chrome", null)
+        enforcer.setLimit("chrome", 2)
+        assertEquals(2 * MINUTE, enforcer.status.value.apps["chrome"]!!.allowedMs)
+    }
 }

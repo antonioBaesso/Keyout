@@ -82,6 +82,10 @@ class RoomLimitsStoreTest {
         store.addExtra("2026-12-27", "a", 7)
 
         assertEquals(mapOf("a" to 1500L), store.extraMs("2026-12-26"))
+
+        store.clearExtra("2026-12-26", "a")
+        assertEquals(emptyMap<String, Long>(), store.extraMs("2026-12-26"))
+        assertEquals(mapOf("a" to 7L), store.extraMs("2026-12-27"))
     }
 
     @Test

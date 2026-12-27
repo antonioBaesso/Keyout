@@ -64,6 +64,9 @@ abstract class LimitsDao {
     open suspend fun addExtra(day: String, packageName: String, ms: Long) =
         saveExtra(ExtraTime(day, packageName, (extraOf(day, packageName) ?: 0) + ms))
 
+    @Query("DELETE FROM ExtraTime WHERE day = :day AND packageName = :packageName")
+    abstract suspend fun clearExtra(day: String, packageName: String)
+
     @Query("SELECT * FROM DailyUsage WHERE day = :day")
     abstract suspend fun usage(day: String): List<DailyUsage>
 

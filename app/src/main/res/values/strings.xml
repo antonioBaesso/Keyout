@@ -165,4 +165,9 @@
     <string name="date_time_basic">Não são travadas na proteção básica. Mudar a data para outro dia zera o tempo usado.</string>
     <string name="suspended_title">App suspenso</string>
     <string name="suspended_text">O responsável suspendeu este app. Para usá-lo, ele precisa ser reativado no Keyout.</string>
+    <plurals name="limit_extra">
+        <item quantity="one">Inclui %1$d min extra, liberado hoje com a senha</item>
+        <item quantity="many">Inclui %1$d min extras, liberados hoje com a senha</item>
+        <item quantity="other">Inclui %1$d min extras, liberados hoje com a senha</item>
+    </plurals>
 </resources>

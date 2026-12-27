@@ -45,6 +45,10 @@ class FakeLimitsStore : LimitsStore {
         extra.getOrPut(day) { mutableMapOf() }.merge(packageName, ms, Long::plus)
     }
 
+    override suspend fun clearExtra(day: String, packageName: String) {
+        extra[day]?.remove(packageName)
+    }
+
     override suspend fun usage(day: String): SavedUsage? = usage[day]
 
     override suspend fun saveUsage(day: String, usage: SavedUsage) {

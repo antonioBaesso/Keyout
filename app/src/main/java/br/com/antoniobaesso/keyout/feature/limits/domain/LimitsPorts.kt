@@ -17,6 +17,8 @@ interface LimitsStore {
 
     suspend fun addExtra(day: String, packageName: String, ms: Long)
 
+    suspend fun clearExtra(day: String, packageName: String)
+
     /** Devolve null se nada foi medido nesse dia. */
     suspend fun usage(day: String): SavedUsage?
 

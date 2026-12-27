@@ -29,6 +29,8 @@ class RoomLimitsStore @Inject constructor(
 
     override suspend fun addExtra(day: String, packageName: String, ms: Long) = dao.addExtra(day, packageName, ms)
 
+    override suspend fun clearExtra(day: String, packageName: String) = dao.clearExtra(day, packageName)
+
     override suspend fun usage(day: String) = dao.measuredUntil(day)?.let { untilMs ->
         SavedUsage(dao.usage(day).associate { it.packageName to it.usedMs }, untilMs)
     }
