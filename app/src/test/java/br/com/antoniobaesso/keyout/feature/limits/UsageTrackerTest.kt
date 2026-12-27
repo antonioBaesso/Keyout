@@ -12,6 +12,18 @@ class UsageTrackerTest {
     private val tracker = UsageTracker(day(1))
 
     @Test
+    fun `janela flutuante e o app em pausa que continua visivel`() {
+        tracker.add(listOf(event(start, Kind.Resumed, "video"), event(start + 1000, Kind.Paused, "video")))
+        assertEquals(emptySet<String>(), tracker.floating(start + 3999)) // ainda pode estar só sendo coberto
+        assertEquals(setOf("video"), tracker.floating(start + 4000))
+
+        tracker.add(listOf(event(start + 5000, Kind.Resumed, "video")))
+        assertEquals(emptySet<String>(), tracker.floating(start + 9000))
+        tracker.add(listOf(event(start + 9500, Kind.Paused, "video"), event(start + 9900, Kind.Stopped, "video")))
+        assertEquals(emptySet<String>(), tracker.floating(start + 20_000))
+    }
+
+    @Test
     fun `soma o tempo aberto inclusive o que ainda esta em curso`() {
         tracker.add(
             listOf(

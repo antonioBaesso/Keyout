@@ -520,4 +520,18 @@ class LimitEnforcerTest {
         assertEquals(RemovalResult.Removed, RemoveDeviceControl(controller, auth, lock)(PASSWORD))
         assertFalse(enforcer.check().status.active)
     }
+
+    @Test
+    fun `na protecao basica acha o app bloqueado em janela flutuante`() = runTest {
+        basic()
+        enforcer.setLimit("video", 1)
+        open("video")
+        usage.events += event(clock.wall + 1000, Kind.Paused, "video")
+        clock.advance(MINUTE - 1)
+        assertNull(enforcer.check().floating)
+        clock.advance(1)
+        val check = enforcer.check()
+        assertEquals("video", check.floating)
+        assertNull(check.toCover)
+    }
 }

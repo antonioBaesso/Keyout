@@ -44,6 +44,8 @@ data class Check(
     val blockedAppTapped: Boolean = false,
     /** Só na proteção básica: app bloqueado que está em uso agora e precisa ser coberto. */
     val toCover: String? = null,
+    /** Só na proteção básica: app bloqueado que continua visível em janela flutuante, por cima das outras telas. */
+    val floating: String? = null,
     val nextInMs: Long,
     /** Falha que não impediu o bloqueio, como não conseguir gravar o uso. Será tentada de novo. */
     val problem: RuntimeException? = null,
@@ -162,6 +164,7 @@ class LimitEnforcer @Inject constructor(
             interrupted = (toBlock - refused).firstOrNull { it in open },
             blockedAppTapped = tracker?.takeNotice(now) == true && status.blocked.isNotEmpty(),
             toCover = tracker?.resumed?.firstOrNull { it in covered },
+            floating = tracker?.floating(now)?.firstOrNull { it in covered },
             nextInMs = nextInMs(status, untilMidnightMs = day.endMs - now),
             problem = problem,
         )

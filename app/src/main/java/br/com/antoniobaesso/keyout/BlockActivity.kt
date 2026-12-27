@@ -3,6 +3,8 @@ package br.com.antoniobaesso.keyout
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -30,6 +32,7 @@ class BlockActivity : ComponentActivity() {
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
         if (savedInstanceState == null) viewModel.open(intent.getStringExtra(EXTRA_PACKAGE))
+        pauseMedia()
         setContent {
             KeyoutTheme { BlockRoute(viewModel, onReleased = ::openApp, onLeave = ::goHome) }
         }
@@ -39,6 +42,7 @@ class BlockActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         viewModel.open(intent.getStringExtra(EXTRA_PACKAGE))
+        pauseMedia()
     }
 
     override fun onStart() {
@@ -64,6 +68,16 @@ class BlockActivity : ComponentActivity() {
         if (!isChangingConfigurations) finish()
     }
 
+    /**
+     * Na proteção básica o app coberto continua vivo e poderia seguir tocando em segundo plano. Tomar o foco de áudio
+     * faz os players pausarem. Aberta pela notificação, sem app definido, a tela não interrompe nada.
+     */
+    private fun pauseMedia() {
+        if (intent.getStringExtra(EXTRA_PACKAGE) == null || controlMode(this) != ControlMode.Basic) return
+        getSystemService(AudioManager::class.java)
+            .requestAudioFocus(AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setOnAudioFocusChangeListener { }.build())
+    }
+
     private fun openApp(packageName: String) {
         packageManager.getLaunchIntentForPackage(packageName)?.let(::startActivity)
         finish()
@@ -84,6 +98,7 @@ class BlockActivity : ComponentActivity() {
         fun intent(context: Context, packageName: String?): Intent =
             Intent(context, BlockActivity::class.java)
                 .putExtra(EXTRA_PACKAGE, packageName)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                // Sem NO_USER_ACTION, o app coberto entende que a pessoa saiu dele e vira janela flutuante.
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
     }
 }
