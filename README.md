@@ -16,10 +16,11 @@
 </div>
 
 <p align="center">
-  <img src="docs/images/apps.webp" width="24%" alt="Lista de apps com o tempo usado hoje e o limite de cada um">
-  <img src="docs/images/limite-por-dia.webp" width="24%" alt="Editor com um tempo diferente para cada grupo de dias da semana">
-  <img src="docs/images/calendario.webp" width="24%" alt="Calendário com o tempo de tela de cada dia e gráfico de barras">
-  <img src="docs/images/bloqueio.webp" width="24%" alt="Tela que pede a senha do responsável quando o tempo de um app acaba">
+  <img src="docs/images/apps.webp" width="19%" alt="Lista de apps com o resumo do uso de hoje">
+  <img src="docs/images/limites.webp" width="19%" alt="Apps que esgotaram o limite do dia">
+  <img src="docs/images/calendario.webp" width="19%" alt="Calendário e gráfico com o tempo de tela de cada dia">
+  <img src="docs/images/historico.webp" width="19%" alt="Tempo de uso de cada app no dia escolhido">
+  <img src="docs/images/bloqueio.webp" width="19%" alt="Tela que pede a senha do responsável quando o tempo de um app acaba">
 </p>
 
 ## Sobre o projeto
@@ -46,16 +47,22 @@ Device Owner, a API oficial do Android para aparelhos gerenciados. Nenhuma delas
 - **Tema claro e escuro.**
 
 <p align="center">
-  <img src="docs/images/historico-por-app.webp" width="24%" alt="Tempo de uso de cada app no dia escolhido">
-  <img src="docs/images/configuracoes.webp" width="24%" alt="Configurações com permissões e proteção">
-  <img src="docs/images/apps-escuro.webp" width="24%" alt="Lista de apps no tema escuro">
-  <img src="docs/images/calendario-escuro.webp" width="24%" alt="Histórico no tema escuro">
+  <img src="docs/images/senha.webp" width="24%" alt="Tela que pede a senha para abrir o Keyout">
+  <img src="docs/images/apps-escuro.webp" width="24%" alt="Lista de apps com o resumo do uso de hoje, no tema escuro">
+  <img src="docs/images/limites-escuro.webp" width="24%" alt="Apps que esgotaram o limite do dia, no tema escuro">
+  <img src="docs/images/calendario-escuro.webp" width="24%" alt="Calendário e gráfico com o tempo de tela de cada dia, no tema escuro">
 </p>
-<p align="center"><sub>Capturas do app em um emulador, com dados de exemplo.</sub></p>
+<p align="center">
+  <img src="docs/images/historico-escuro.webp" width="24%" alt="Tempo de uso de cada app no dia escolhido, no tema escuro">
+  <img src="docs/images/configuracoes-escuro.webp" width="24%" alt="Configurações com as permissões e a proteção em uso, no tema escuro">
+  <img src="docs/images/bloqueio-escuro.webp" width="24%" alt="Tela que pede a senha do responsável quando o tempo de um app acaba, no tema escuro">
+  <img src="docs/images/senha-escuro.webp" width="24%" alt="Tela que pede a senha para abrir o Keyout, no tema escuro">
+</p>
+<p align="center"><sub>Capturas do app nos temas claro e escuro.</sub></p>
 
 ## Com ou sem Device Owner
 
-<img src="docs/images/protecoes.webp" width="27%" align="right" alt="Configurações com as opções de proteção básica e proteção completa">
+<img src="docs/images/configuracoes.webp" width="27%" align="right" alt="Configurações com as permissões e a proteção em uso">
 
 O modo é escolhido em **Configurações**, dentro do app.
 
