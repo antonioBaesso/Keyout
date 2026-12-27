@@ -1,8 +1,5 @@
 # Interface
 
-Referências visuais em `rag/docs/UI/` (apps, calendário e configurações). São de uma demonstração: o selo
-"DEMONSTRAÇÃO" e os textos de simulação não entram no app.
-
 ## Onde fica cada funcionalidade
 - **Apps:** uso de hoje, total de apps com limite e suspensos, pesquisa, filtros (todos, com limite, suspensos)
   e um cartão por app, em lista vertical e não em grade. Os filtros ficam presos no topo e a pesquisa

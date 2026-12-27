@@ -1,6 +1,7 @@
 # Device Owner: instalar, remover e testar
 
-Use só em emulador, sem contas. Nenhuma restrição DISALLOW_* é ativada nesta etapa.
+Use só em emulador, sem contas. A única restrição DISALLOW_* é a de data e hora, e só
+enquanto houver limites (veja `limites.md`).
 O build de debug é `testOnly`, por isso a instalação exige `-t`.
 
 ## Instalar e ativar
