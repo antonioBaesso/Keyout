@@ -135,6 +135,10 @@ class LimitEnforcer @Inject constructor(
             return Check(_status.value, nextInMs = IDLE_MS)
         }
         val notAdopted = attempt { if (mode == ControlMode.DeviceOwner) controller.adoptBasic() }
+        // Vale mesmo sem limites: um app suspenso à mão também abriria em outro usuário.
+        val escapesOpen = attempt {
+            if (mode == ControlMode.DeviceOwner && !controller.areEscapesBlocked()) controller.setEscapesBlocked(true)
+        }
         val limits = store.limits()
         val now = clock.wallMs()
         val day = clock.dayOf(now)
@@ -169,6 +173,7 @@ class LimitEnforcer @Inject constructor(
         val problem = attempt { if (mode == ControlMode.DeviceOwner) applyPolicies(limits.isNotEmpty()) }
             ?: attempt { if (hasAccess) save(day, used, now, saveNow || toBlock.isNotEmpty()) }
             ?: notAdopted
+            ?: escapesOpen
         val open = tracker?.open.orEmpty()
         return Check(
             status = status,

@@ -63,6 +63,16 @@ interface DeviceController {
      */
     suspend fun setMonitoringPolicies(enabled: Boolean)
 
+    /** Se [setEscapesBlocked] está em vigor. */
+    suspend fun areEscapesBlocked(): Boolean
+
+    /**
+     * Impede criar usuários, trocar de usuário (inclusive para o convidado) e ligar em modo seguro: a suspensão só vale
+     * no usuário principal, e o Keyout não roda no modo seguro. Bloquear também volta ao usuário principal. Com false,
+     * desfaz tudo.
+     */
+    suspend fun setEscapesBlocked(blocked: Boolean)
+
     /** Só deve ser chamado por [RemoveDeviceControl], depois de desfazer as políticas. */
     suspend fun clearDeviceOwner()
 }

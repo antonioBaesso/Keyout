@@ -41,6 +41,42 @@ class LimitEnforcerTest {
     private fun closeAll() = usage.events.add(event(clock.wall, Kind.AllClosed))
 
     @Test
+    fun `com device owner fecha outros usuarios e modo seguro uma vez, mesmo sem limites`() = runTest {
+        enforcer.check()
+        enforcer.check()
+
+        assertTrue(controller.escapesBlocked)
+        assertEquals(1, controller.calls.count { it == "close escapes" })
+    }
+
+    @Test
+    fun `sem device owner nao mexe nos usuarios`() = runTest {
+        controller.owner = false
+        enforcer.check()
+        controller.basic = true
+        enforcer.check()
+
+        assertFalse(controller.escapesBlocked)
+        assertTrue("close escapes" !in controller.calls)
+    }
+
+    @Test
+    fun `falha ao fechar outros usuarios nao impede bloquear nem gravar o uso`() = runTest {
+        controller.escapesFailure = SecurityException()
+        enforcer.setLimit("chrome", 10)
+        open("chrome")
+        clock.advance(10 * MINUTE)
+
+        assertNotNull(enforcer.check().problem)
+        assertEquals(setOf("chrome"), controller.suspended)
+        assertEquals(10 * MINUTE, store.usage(clock.dayOf(clock.wall).name)?.usedMs?.get("chrome"))
+
+        controller.escapesFailure = null
+        assertNull(enforcer.check().problem)
+        assertTrue(controller.escapesBlocked)
+    }
+
+    @Test
     fun `bloqueia quando o tempo acaba e informa o app interrompido`() = runTest {
         enforcer.setLimit("chrome", 10)
         enforcer.check()

@@ -26,9 +26,10 @@ máximo que `search_docs` devolve.
 | Versão | recall@1 | recall@5 | MRR |
 |---|---|---|---|
 | Antes (commit `2392489`) | 52% (13/25) | 76% (19/25) | 0,634 |
-| **Depois: divisão corrigida e títulos de cima** | **56% (14/25)** | **76% (19/25)** | **0,658** |
+| **Depois: divisão corrigida e títulos de cima** (commit `74c2fc4`) | **56% (14/25)** | **76% (19/25)** | **0,658** |
 
-O "depois" sai de `python3 rag/rag.py --avaliar`. Para refazer o "antes", com as mesmas perguntas:
+Os números mudam quando os documentos mudam, mesmo sem mexer na busca: `python3 rag/rag.py --avaliar` mede a versão
+atual. Para refazer o "antes", com os documentos e as perguntas da época (para o "depois", troque o commit):
 
 ```bash
 git worktree add /tmp/rag-antes 2392489

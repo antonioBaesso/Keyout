@@ -19,8 +19,8 @@ pode configurar, parar nem desinstalar o Keyout.
 - Bloquear apps: setPackagesSuspended.
 - Impedir desinstalação: setUninstallBlocked.
 - Impedir parar o app ou limpar dados: setUserControlDisabledPackages.
-- Restrições: DISALLOW_SAFE_BOOT, DISALLOW_FACTORY_RESET, DISALLOW_CONFIG_DATE_TIME
-  e hora automática ligada.
+- Restrições: DISALLOW_SAFE_BOOT, DISALLOW_ADD_USER, DISALLOW_USER_SWITCH, DISALLOW_FACTORY_RESET,
+  DISALLOW_CONFIG_DATE_TIME e hora automática ligada.
 - Instalação: aparelho sem contas (ou recém-restaurado), via
   `adb shell dpm set-device-owner <pacote>/.AdminReceiver`.
 - Obrigatório: opção protegida por senha para o responsável remover o Device Owner

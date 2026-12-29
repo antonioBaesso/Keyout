@@ -22,6 +22,8 @@
     Device Owner ser removido.
 15. O cartão mostra quanto do total de hoje é tempo extra. Mudar o tempo de hoje descarta esse extra: o novo valor é o
     total do dia. Mudar só outros dias não mexe nele.
+16. Com Device Owner, não dá para criar usuário, trocar para outro ou para o convidado, nem ligar em modo seguro, mesmo
+    sem limites. "Remover controle" libera tudo.
 
 ## Como funciona
 - `MonitorService` (serviço em primeiro plano, tipo `systemExempted`, permitido ao Device Owner) chama

@@ -1,7 +1,7 @@
 # Device Owner: instalar, remover e testar
 
-Use só em emulador, sem contas. A única restrição DISALLOW_* é a de data e hora, e só
-enquanto houver limites (veja `limites.md`).
+Use só em emulador, sem contas. Restrições DISALLOW_* em vigor: a de data e hora, só enquanto houver limites
+(veja `limites.md`), e as de outros usuários e modo seguro, sempre que o Keyout for o Device Owner.
 O build de debug é `testOnly`, por isso a instalação exige `-t`.
 
 ## Instalar e ativar
@@ -56,6 +56,15 @@ separado. Não use `connectedDebugAndroidTest`: ele desinstala o app no final.
 ./gradlew assembleDebug assembleDebugAndroidTest
 ./harness/instrumented.sh   # instala, ativa o Device Owner e roda; o CI usa o mesmo script
 ```
+
+## Outros usuários e modo seguro
+A suspensão só vale no usuário principal: no convidado, os apps bloqueados abriam (visto no emulador, API 37). Por
+isso `LimitEnforcer` mantém `DISALLOW_ADD_USER`, `DISALLOW_USER_SWITCH` e `DISALLOW_SAFE_BOOT` (`setEscapesBlocked`),
+mesmo sem limites. "Remover controle" desfaz as três.
+- `DISALLOW_USER_SWITCH` vale para todos os usuários. Antes de ativá-la, o Keyout volta ao principal (`switchUser`),
+  para ninguém ficar preso em outro.
+- Usuários que já existem não são apagados, mas ficam inacessíveis até o controle ser removido.
+- Restaurar o aparelho de fábrica continua possível: sem a senha e sem o código, é a única saída no release.
 
 ## Senha do responsável
 - Sem a senha e sem o código de recuperação, não há saída pelo app. No debug resta o plano B; no

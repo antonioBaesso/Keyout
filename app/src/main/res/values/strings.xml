@@ -149,6 +149,7 @@
     <string name="basic_limits">It can’t prevent uninstalling Keyout, force-stopping it, revoking its permissions, or changing the date.</string>
     <string name="basic_enable">Turn on basic protection</string>
     <string name="basic_active">Basic protection: Keyout covers blocked apps with the password screen.</string>
+    <string name="owner_escapes">While it’s active, other users, guest mode and safe mode are unavailable on this device.</string>
     <string name="owner_title">Full protection</string>
     <string name="owner_text">Android itself blocks the apps and keeps Keyout from being uninstalled. Requires making it the device owner. Best on a device used only by the child.</string>
     <string name="turn_off_basic">Turn off protection</string>

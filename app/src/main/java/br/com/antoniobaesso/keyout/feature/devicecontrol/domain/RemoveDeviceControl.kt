@@ -48,6 +48,7 @@ class RemoveDeviceControl @Inject constructor(
         if (controller.isUninstallBlocked()) return RemovalResult.UninstallStillBlocked
 
         controller.setMonitoringPolicies(false)
+        controller.setEscapesBlocked(false)
         controller.clearDeviceOwner()
         return RemovalResult.Removed
     }

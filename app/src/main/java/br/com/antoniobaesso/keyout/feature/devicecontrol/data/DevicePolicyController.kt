@@ -120,6 +120,23 @@ class DevicePolicyController @Inject constructor(
         }
     }
 
+    override suspend fun areEscapesBlocked(): Boolean = withContext(Dispatchers.IO) {
+        val active = policyManager.getUserRestrictions(admin)
+        ESCAPES.all(active::getBoolean)
+    }
+
+    override suspend fun setEscapesBlocked(blocked: Boolean) = withContext(Dispatchers.IO) {
+        if (blocked) {
+            (ESCAPES - UserManager.DISALLOW_USER_SWITCH).forEach { policyManager.addUserRestriction(admin, it) }
+            // Vale para todos: sem voltar antes, quem estivesse em outro usuário ficaria preso nele. Se a volta falhar,
+            // a próxima conferência tenta de novo.
+            check(policyManager.switchUser(admin, null)) { "Não foi possível voltar ao usuário principal" }
+            policyManager.addUserRestriction(admin, UserManager.DISALLOW_USER_SWITCH)
+        } else {
+            ESCAPES.forEach { policyManager.clearUserRestriction(admin, it) }
+        }
+    }
+
     // Obsoleto e sem substituto: é a única forma de sair do modo Device Owner sem restaurar o aparelho.
     @Suppress("DEPRECATION")
     override suspend fun clearDeviceOwner() = withContext(Dispatchers.IO) {
@@ -191,6 +208,14 @@ class DevicePolicyController @Inject constructor(
             "com.android.phone",
             "com.android.server.telecom",
             "com.android.emergency",
+        )
+    }
+
+    private companion object {
+        val ESCAPES = listOf(
+            UserManager.DISALLOW_ADD_USER,
+            UserManager.DISALLOW_USER_SWITCH,
+            UserManager.DISALLOW_SAFE_BOOT,
         )
     }
 }

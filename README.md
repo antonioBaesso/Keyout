@@ -42,7 +42,7 @@ Android's official API for managed devices. Neither uses the accessibility servi
 - **Manual suspension** of any app, even without a time limit.
 - **Two protection modes,** with or without Device Owner.
 - **Tamper resistance:** repeated wrong passwords increase the wait and, in full protection, date and time stay locked
-  while any limit exists.
+  while any limit exists, and other users, guest mode and safe mode are unavailable.
 - **Safe exit:** the parent turns protection off in the app, with the password, and every restriction is undone.
 - **Light and dark themes.**
 - **English and Portuguese,** following the device language.
@@ -94,6 +94,7 @@ The mode is chosen in **Settings**, inside the app.
 | Prevents uninstalling Keyout | ❌ | ✅ |
 | Prevents force-stopping Keyout | ❌ | ✅ |
 | Locks date and time | ❌ | ✅ |
+| Blocks other users, guest mode and safe mode | ❌ | ✅ |
 | If usage access is turned off | Nothing is blocked | Apps with a limit stay blocked |
 | Activation | In the app, with two permissions | Through `adb`, on a device with no accounts |
 
