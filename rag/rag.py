@@ -3,7 +3,9 @@
 
 Uso no terminal:  python3 rag/rag.py "como expor estado no ViewModel"
 Como servidor MCP: python3 rag/rag.py --mcp
+Medir a busca:     python3 rag/rag.py --avaliar
 """
+import json
 import re
 import sqlite3
 import sys
@@ -13,49 +15,84 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCES = ["rag/docs", "contracts"]
 EXTENSIONS = {".md", ".txt", ".yaml", ".yml"}
 MAX_CHARS = 1800
+MAX_RESULTS = 10
+EVALUATION = ROOT / "rag/avaliacao.json"
 
 
 def chunks(text: str):
-    """Divide por títulos e depois por tamanho, mantendo o título em cada parte."""
+    """Gera (título, trecho): divide por títulos e depois por tamanho, mantendo o título em cada parte."""
     for section in re.split(r"(?m)^(?=#{1,3} )", text):
         section = section.strip()
         if not section:
             continue
-        title = section.splitlines()[0][:100]
+        heading = section.splitlines()[0][:100]
+        title = heading.lstrip("# ")
         part = ""
         for paragraph in section.split("\n\n"):
             if part and len(part) + len(paragraph) > MAX_CHARS:
-                yield part
-                part = title + "\n\n"
+                yield title, part
+                part = heading + "\n\n"
             part += paragraph + "\n\n"
-        yield part.strip()
+        yield title, part.strip()
 
 
 def build_index() -> sqlite3.Connection:
     # Reindexa a cada consulta: simples e sempre atualizado para bases pequenas.
     db = sqlite3.connect(":memory:")
-    db.execute("CREATE VIRTUAL TABLE docs USING fts5(source UNINDEXED, body, "
+    db.execute("CREATE VIRTUAL TABLE docs USING fts5(source UNINDEXED, title UNINDEXED, body, "
                "tokenize='unicode61 remove_diacritics 2')")
     for folder in SOURCES:
         for file in sorted((ROOT / folder).rglob("*")):
             if file.is_file() and file.suffix in EXTENSIONS:
                 source = file.relative_to(ROOT).as_posix()
-                db.executemany("INSERT INTO docs VALUES (?, ?)",
-                               [(source, c) for c in chunks(file.read_text(errors="ignore"))])
+                db.executemany("INSERT INTO docs VALUES (?, ?, ?)",
+                               [(source, *c) for c in chunks(file.read_text(errors="ignore"))])
     return db
 
 
-def search(query: str, k: int = 5) -> str:
+def rank(db: sqlite3.Connection, query: str, k: int):
+    """Os k melhores trechos, como (arquivo, título, trecho). None se a consulta não tem palavras úteis."""
     words = [w for w in re.findall(r"\w+", query) if len(w) > 2]
     if not words:
-        return "Consulta vazia."
+        return None
     match = " OR ".join(f'"{w}"' for w in words)
-    rows = build_index().execute(
-        "SELECT source, body FROM docs WHERE docs MATCH ? ORDER BY bm25(docs) LIMIT ?",
-        (match, max(1, min(k, 10)))).fetchall()
+    return db.execute(
+        "SELECT source, title, body FROM docs WHERE docs MATCH ? ORDER BY bm25(docs) LIMIT ?",
+        (match, k)).fetchall()
+
+
+def search(query: str, k: int = 5) -> str:
+    rows = rank(build_index(), query, max(1, min(k, MAX_RESULTS)))
+    if rows is None:
+        return "Consulta vazia."
     if not rows:
         return "Nada encontrado na base local. Consulte a documentação oficial."
-    return "\n\n---\n\n".join(f"[{source}]\n{body}" for source, body in rows)
+    return "\n\n---\n\n".join(f"[{source}]\n{body}" for source, _, body in rows)
+
+
+def evaluate() -> str:
+    """Mede a busca com as perguntas de avaliacao.json, olhando os MAX_RESULTS primeiros trechos."""
+    db = build_index()
+    cases = json.loads(EVALUATION.read_text())
+    positions, failures = [], []
+    for case in cases:
+        rows = rank(db, case["pergunta"], MAX_RESULTS) or []
+        found = [(source, title) for source, title, _ in rows]
+        expected = (case["arquivo"], case["titulo"])
+        position = found.index(expected) + 1 if expected in found else None
+        positions.append(position)
+        if position is None or position > 5:
+            where = f"posição {position}" if position else f"fora dos {MAX_RESULTS} primeiros"
+            failures.append(f"- {case['pergunta']}\n  esperado: {expected[0]} > {expected[1]} ({where})")
+
+    def recall(k):
+        hits = sum(1 for p in positions if p and p <= k)
+        return f"{hits / len(cases):.0%} ({hits}/{len(cases)})"
+
+    mrr = sum(1 / p for p in positions if p) / len(cases)
+    report = [f"recall@1: {recall(1)}", f"recall@5: {recall(5)}", f"MRR:      {mrr:.3f}",
+              f"Falharam no recall@5: {len(failures)}"]
+    return "\n".join(report + failures)
 
 
 def serve():
@@ -73,5 +110,7 @@ def serve():
 if __name__ == "__main__":
     if "--mcp" in sys.argv:
         serve()
+    elif "--avaliar" in sys.argv:
+        print(evaluate())
     else:
         print(search(" ".join(sys.argv[1:])))
