@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import br.com.antoniobaesso.keyout.R
@@ -37,6 +40,10 @@ fun DaysPicker(days: Set<DayOfWeek>, onChange: (Set<DayOfWeek>) -> Unit, enabled
                     selected = day in days,
                     onClick = { onChange(if (day in days) days - day else days + day) },
                     label = { Text(day.shortName(locale)) },
+                    // TalkBack gets the full day name, not the abbreviation on the chip.
+                    modifier = Modifier.semantics {
+                        contentDescription = day.getDisplayName(TextStyle.FULL_STANDALONE, locale)
+                    },
                     enabled = enabled,
                 )
             }

@@ -30,6 +30,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.antoniobaesso.keyout.R
@@ -84,7 +89,7 @@ private fun BlockScreen(
                     !state.hasUsageAccess -> Title(stringResource(R.string.blocked_no_access))
                     selected == null -> {
                         Title(stringResource(R.string.choose_blocked))
-                        state.blocked.forEach { AppLine(it, Modifier.clickable { onSelect(it) }) }
+                        state.blocked.forEach { AppLine(it, Modifier.clickable(role = Role.Button) { onSelect(it) }) }
                     }
                     else -> {
                         Title(stringResource(R.string.time_over))
@@ -107,7 +112,13 @@ private fun BlockScreen(
 /** Os dois botões grandes, com o erro da última tentativa logo acima. Sem [onContinue], só há o de sair. */
 @Composable
 private fun Actions(state: BlockUiState, onLeave: () -> Unit, onContinue: (() -> Unit)?, canContinue: Boolean = false) {
-    state.message?.let { Text(text(it), color = MaterialTheme.colorScheme.error) }
+    state.message?.let {
+        Text(
+            text(it),
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         SoftOutlinedButton(onLeave, Modifier.weight(1f).heightIn(min = BIG_BUTTON)) {
             Text(stringResource(R.string.leave), style = MaterialTheme.typography.titleMedium)
@@ -137,7 +148,8 @@ private fun AppLine(packageName: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Title(text: String) = Text(text, style = MaterialTheme.typography.titleLarge)
+private fun Title(text: String) =
+    Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
 
 @Composable
 private fun text(message: BlockMessage): String = when (message) {
