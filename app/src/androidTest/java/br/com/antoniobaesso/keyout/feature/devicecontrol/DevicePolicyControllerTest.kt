@@ -1,6 +1,7 @@
 package br.com.antoniobaesso.keyout.feature.devicecontrol
 
 import android.app.admin.DevicePolicyManager
+import android.os.UserManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import br.com.antoniobaesso.keyout.feature.devicecontrol.data.BasicProtection
@@ -47,6 +48,25 @@ class DevicePolicyControllerTest {
             assertFalse(controller.hasMonitoringPolicies())
         } finally {
             controller.setMonitoringPolicies(initial)
+        }
+    }
+
+    @Test
+    fun fechaEReabreOutrosUsuariosEModoSeguro() = runBlocking {
+        val users = context.getSystemService(UserManager::class.java)
+        val restrictions =
+            listOf(UserManager.DISALLOW_ADD_USER, UserManager.DISALLOW_USER_SWITCH, UserManager.DISALLOW_SAFE_BOOT)
+        val initial = controller.areEscapesBlocked()
+        try {
+            controller.setEscapesBlocked(true)
+            assertTrue(controller.areEscapesBlocked())
+            restrictions.forEach { assertTrue(it, users.hasUserRestriction(it)) }
+
+            controller.setEscapesBlocked(false)
+            assertFalse(controller.areEscapesBlocked())
+            restrictions.forEach { assertFalse(it, users.hasUserRestriction(it)) }
+        } finally {
+            controller.setEscapesBlocked(initial)
         }
     }
 }

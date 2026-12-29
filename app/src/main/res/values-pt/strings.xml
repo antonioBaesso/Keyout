@@ -149,6 +149,7 @@
     <string name="basic_limits">Não impede desinstalar o Keyout, forçar a parada dele, tirar as permissões nem mudar a data.</string>
     <string name="basic_enable">Ativar proteção básica</string>
     <string name="basic_active">Proteção básica: o Keyout cobre os apps bloqueados com a tela de senha.</string>
+    <string name="owner_escapes">Enquanto estiver ativa, outros usuários, o convidado e o modo seguro ficam indisponíveis neste aparelho.</string>
     <string name="owner_title">Proteção completa</string>
     <string name="owner_text">O próprio Android bloqueia os apps e não deixa desinstalar o Keyout. Exige torná-lo proprietário do dispositivo (Device Owner). Prefira um aparelho só da criança.</string>
     <string name="turn_off_basic">Desativar proteção</string>

@@ -299,6 +299,7 @@ fun DeviceSettingsRoute(
                     CardTitle(stringResource(R.string.protection), R.drawable.ic_shield)
                     Text(stringResource(if (basic) R.string.basic_active else R.string.owner_active))
                     Text(stringResource(if (basic) R.string.basic_limits else R.string.uninstall_text))
+                    if (!basic) Text(stringResource(R.string.owner_escapes))
                 }
                 if (basic) OwnerOffer(!state.working, onRefresh)
                 password()
@@ -351,6 +352,7 @@ private fun OwnerOffer(enabled: Boolean, onRefresh: () -> Unit) {
     AppCard {
         CardTitle(stringResource(R.string.owner_title), R.drawable.ic_lock)
         Text(stringResource(R.string.owner_text))
+        Text(stringResource(R.string.owner_escapes))
         SelectionContainer { Text(SET_OWNER_COMMAND, fontFamily = FontFamily.Monospace) }
         SoftButton(onClick = onRefresh, enabled = enabled) { Text(stringResource(R.string.check_again)) }
     }

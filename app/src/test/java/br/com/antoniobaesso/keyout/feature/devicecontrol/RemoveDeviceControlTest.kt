@@ -23,7 +23,7 @@ class RemoveDeviceControlTest {
 
         assertEquals(RemovalResult.Removed, removal(controller)(PASSWORD))
 
-        assertEquals(listOf("unsuspend", "unblock", "unmonitor", "clear"), controller.calls)
+        assertEquals(listOf("unsuspend", "unblock", "unmonitor", "open escapes", "clear"), controller.calls)
         assertTrue(controller.suspended.isEmpty())
     }
 
@@ -59,6 +59,19 @@ class RemoveDeviceControlTest {
         assertThrows(SecurityException::class.java) { runTest { removal(controller)(PASSWORD) } }
 
         assertTrue(controller.owner)
+    }
+
+    @Test
+    fun `nao remove se nao conseguir liberar os outros usuarios`() {
+        val controller = FakeDeviceController().apply {
+            escapesBlocked = true
+            escapesFailure = SecurityException()
+        }
+
+        assertThrows(SecurityException::class.java) { runTest { removal(controller)(PASSWORD) } }
+
+        assertTrue(controller.owner)
+        assertTrue("clear" !in controller.calls)
     }
 
     @Test

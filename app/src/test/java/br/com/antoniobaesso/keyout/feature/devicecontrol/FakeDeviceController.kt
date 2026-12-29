@@ -62,6 +62,17 @@ class FakeDeviceController(
         monitoring = enabled
     }
 
+    var escapesBlocked = false
+    var escapesFailure: RuntimeException? = null
+
+    override suspend fun areEscapesBlocked(): Boolean = escapesBlocked
+
+    override suspend fun setEscapesBlocked(blocked: Boolean) {
+        (escapesFailure ?: failure)?.let { throw it }
+        calls += if (blocked) "close escapes" else "open escapes"
+        escapesBlocked = blocked
+    }
+
     override suspend fun isUninstallBlocked(): Boolean = blocked
 
     override suspend fun suspendedPackages(): Set<String> = suspended + suspendedByOthers

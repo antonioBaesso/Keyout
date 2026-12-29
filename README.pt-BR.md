@@ -42,7 +42,7 @@ Device Owner, a API oficial do Android para aparelhos gerenciados. Nenhuma delas
 - **Suspensão manual** de um app, mesmo sem limite de tempo.
 - **Dois modos de proteção,** com ou sem Device Owner.
 - **Proteção contra burlas:** senhas erradas seguidas aumentam a espera e, na proteção completa, a data e a hora ficam
-  travadas enquanto houver limites.
+  travadas enquanto houver limites, e outros usuários, o convidado e o modo seguro ficam indisponíveis.
 - **Saída segura:** o responsável desativa a proteção pelo app, com a senha, e todas as restrições são desfeitas.
 - **Tema claro e escuro.**
 - **Inglês e português,** conforme o idioma do aparelho.
@@ -94,6 +94,7 @@ O modo é escolhido em **Configurações**, dentro do app.
 | Impede desinstalar o Keyout | ❌ | ✅ |
 | Impede forçar a parada do Keyout | ❌ | ✅ |
 | Trava a data e a hora | ❌ | ✅ |
+| Bloqueia outros usuários, convidado e modo seguro | ❌ | ✅ |
 | Se o acesso ao uso for desligado | Nada é bloqueado | Os apps com limite ficam bloqueados |
 | Ativação | Pelo app, com duas permissões | Por `adb`, em um aparelho sem contas |
 
