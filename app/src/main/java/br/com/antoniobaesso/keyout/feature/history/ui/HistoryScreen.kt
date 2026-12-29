@@ -42,7 +42,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -205,7 +207,12 @@ private fun MonthBar(state: HistoryUiState, locale: Locale, onPrevious: () -> Un
         IconButton(onPrevious, enabled = state.canGoBack) {
             Icon(painterResource(R.drawable.ic_previous), stringResource(R.string.previous_month))
         }
-        Text(title, Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+        Text(
+            title,
+            Modifier.weight(1f).semantics { heading() },
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.titleMedium,
+        )
         IconButton(onNext, enabled = state.canGoForward) {
             Icon(painterResource(R.drawable.ic_next), stringResource(R.string.next_month))
         }
@@ -262,7 +269,7 @@ private fun DayCell(date: LocalDate, state: HistoryUiState, locale: Locale, modi
         modifier = modifier
             .alpha(if (future) 0.4f else 1f)
             .clip(shape)
-            .selectable(selected, enabled = !future, onClick = onClick)
+            .selectable(selected, enabled = !future, role = Role.RadioButton, onClick = onClick)
             .semantics { contentDescription = description },
         shape = shape,
         color = color,
@@ -286,7 +293,11 @@ private fun DayCell(date: LocalDate, state: HistoryUiState, locale: Locale, modi
 @Composable
 private fun DayHeader(date: LocalDate, use: DayUse?, locale: Locale) {
     Column {
-        Text(fullDate(date, locale).replaceFirstChar { it.titlecase(locale) }, style = MaterialTheme.typography.titleMedium)
+        Text(
+            fullDate(date, locale).replaceFirstChar { it.titlecase(locale) },
+            Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleMedium,
+        )
         Text(
             if (use == null) {
                 stringResource(R.string.no_usage)
