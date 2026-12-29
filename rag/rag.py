@@ -19,21 +19,62 @@ MAX_RESULTS = 10
 EVALUATION = ROOT / "rag/avaliacao.json"
 
 
-def chunks(text: str):
-    """Gera (título, trecho): divide por títulos e depois por tamanho, mantendo o título em cada parte."""
-    for section in re.split(r"(?m)^(?=#{1,3} )", text):
-        section = section.strip()
-        if not section:
+def blocks(text: str):
+    """Gera (nível, bloco): títulos têm nível de 1 a 3; os demais blocos, separados por linha vazia, nível 0.
+
+    Um bloco de código cercado por crases ou til nunca é partido, e nada dentro dele é título.
+    """
+    block, fence = [], ""
+    for line in text.splitlines():
+        marker = re.match(r" {0,3}(`{3,}(?=[^`]*$)|~{3,})", line)
+        if fence:
+            # Só fecha com a mesma marca, no mínimo do mesmo tamanho e sem texto depois.
+            if marker and marker[1].startswith(fence) and not line[marker.end():].strip():
+                fence = ""
+        elif marker:
+            fence = marker[1]
+        elif heading := re.match(r"#{1,3} ", line):
+            if block:
+                yield 0, "\n".join(block)
+                block = []
+            yield len(heading[0]) - 1, line.strip()
             continue
-        heading = section.splitlines()[0][:100]
-        title = heading.lstrip("# ")
-        part = ""
-        for paragraph in section.split("\n\n"):
-            if part and len(part) + len(paragraph) > MAX_CHARS:
-                yield title, part
-                part = heading + "\n\n"
-            part += paragraph + "\n\n"
-        yield title, part.strip()
+        elif not line.strip():
+            if block:
+                yield 0, "\n".join(block)
+                block = []
+            continue
+        block.append(line)
+    if block:
+        yield 0, "\n".join(block)
+
+
+def chunks(text: str):
+    """Gera (título, trecho): um por seção, ou mais se ela passar de MAX_CHARS.
+
+    Cada trecho começa com o título da seção e os das seções de cima. Título sem texto próprio não vira
+    trecho, porque já aparece nos das subseções.
+    """
+    path, part = [], []
+
+    def flush():
+        headings = [heading for _, heading in path]
+        title = headings[-1].lstrip("# ") if headings else ""
+        return title, "\n\n".join(headings + part)
+
+    for level, block in blocks(text):
+        if level:
+            if part:
+                yield flush()
+                part = []
+            path = [item for item in path if item[0] < level] + [(level, block)]
+        else:
+            if part and len(flush()[1]) + len(block) > MAX_CHARS:
+                yield flush()
+                part = []
+            part.append(block)
+    if part:
+        yield flush()
 
 
 def build_index() -> sqlite3.Connection:
